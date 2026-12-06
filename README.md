@@ -9,6 +9,8 @@ API [shuttleflow-api.onrender.com/health](https://shuttleflow-api.onrender.com/h
 The hosted database is seeded with the demo accounts listed under [Run](#run). The free API sleeps after
 15 minutes idle, so the first request can take about a minute.
 
+**Demo video:** [youtu.be/ovM9a5MK8Qo](https://youtu.be/ovM9a5MK8Qo) (final demo).
+
 ## Vision
 
 Badminton players and coaches currently juggle group chats and spreadsheets to book courts and lessons, and have no structured record of games played against each other. ShuttleFlow closes both gaps in stages:
@@ -18,7 +20,7 @@ Badminton players and coaches currently juggle group chats and spreadsheets to b
 3. **Analyze** — shot-level data and computer vision turn logged matches into real stats (shot placement, rally length, win patterns).
 4. **Assist** — a conversational agent books slots for you ("book me singles Saturday afternoon"), an autonomous agent fills cancelled slots from a waitlist, and a grounded Q&A assistant answers rules/facility questions from a small knowledge base.
 
-This repo implements stage 1 plus the Milestone 4 AI layer (stage 4: a booking chat agent, a scheduled reminder agent and policy Q&A), built as the required project for CMPE 172 (Enterprise Software Platforms).
+This repo implements stage 1 plus the Milestone 4 AI layer (the built part of stage 4: a booking chat agent, a scheduled reminder agent and policy Q&A; the waitlist agent is not built), built as the required project for CMPE 172 (Enterprise Software Platforms).
 
 ## Roadmap
 
@@ -28,6 +30,7 @@ This repo implements stage 1 plus the Milestone 4 AI layer (stage 4: a booking c
 | **M2** | Full booking flow: login, browse/filter/paginate slots, book/cancel appointments, provider slot management |
 | **M3** | Mock booking-confirmation service, logging, health check, one operational metric |
 | **M4** | Conversational + autonomous booking agents, RAG Q&A over facility/rules knowledge base |
+| **Final** | Docker and Compose, CI, hosted deploy (Vercel + Render + Neon), Next.js client with JWT login, Redis cache for `GET /slots` |
 | **Post-course** | Match tracking (`games`, `scores`, `shots` tables), head-to-head stats, ML/CV shot analysis |
 
 ## Tech stack
@@ -231,8 +234,8 @@ the losing request's outcome is final because the slot is taken.
   (`shuttleflow.notification.base-url`, env `NOTIFICATION_BASE_URL`).
 - **Fault handling.** Timeouts are connect 1s and read 2s. The gateway makes
   up to 3 attempts with backoff on timeout, refused connection or 5xx, and
-  never retries a 4xx. A `@Scheduled` poller resends `PENDING` rows older than
-  60s. A 4xx, or 5 failed rounds, moves the row to `FAILED`. The booking
+  never retries a 4xx. A `@Scheduled` poller runs every 30s and resends `PENDING`
+  rows older than 60s. A 4xx, or 5 failed rounds, moves the row to `FAILED`. The booking
   response never depends on the notification.
 - **Observability.**
   - `GET /health` runs `SELECT 1`.
@@ -302,7 +305,7 @@ first-party and no CORS is needed. See `frontend/README.md`.
 ## Testing
 
 ```bash
-mvn test                       # 144 tests on in-memory H2 (no server or Gemini key needed)
+mvn test                       # 156 tests on in-memory H2, 3 PostgreSQL race tests skipped (no server or Gemini key needed)
 cd frontend && npm run build   # Next.js production build
 mvn clean package              # build target/shuttleflow-0.1.0.jar
 
@@ -333,6 +336,8 @@ SHUTTLEFLOW_PG_TEST_URL=jdbc:postgresql://localhost:5432/shuttleflow_test mvn te
 | `KnowledgeServiceTest`, `AiAskControllerTest`, `PolicyFileTest` | RAG retrieval and grounding with offline embeddings; policy file matches the seeded prices |
 | `ReminderAgentTest`, `ReminderSelfCheckTest` | One reminder per due appointment, none on re-run, template fallbacks, self-check, provider-only trigger, metrics |
 | `GeminiConfigTest`, `ReminderSchemaTest` | AI beans start with a dummy key and no Vertex settings; reminder type and seeded due appointment |
+| `SlotCacheTest`, `CacheConfigTest` | Repeat browse served from the cache, one entry per filter, eviction on book/cancel/provider change; cache errors are swallowed |
+| `DatabaseInitializerTest` | An empty database gets the schema and seed at startup; a restart keeps existing data |
 
 GitHub Actions (`.github/workflows/ci.yml`) runs `mvn -B verify` on every push
 and pull request, with a `postgres:16` service so the race test runs too, and
@@ -342,15 +347,15 @@ builds the Next.js frontend.
 
 ```
 src/main/java/com/shuttleflow/
-  controller/   HTTP boundary (Auth, Slot, Appointment, Provider, Home, Health, Metrics, MockNotification) + ApiExceptionHandler
+  controller/   HTTP boundary (Auth, Slot, Appointment, Provider, Home, Health, Metrics, MockNotification, Ai) + ApiExceptionHandler
   service/      validation, RBAC/ownership, booking rules, transactions, outbox + NotificationGateway, health, metrics
-  repository/   parameterized JdbcTemplate SQL constants + RowMappers (User, Slot, Appointment, Provider, Notification, Health)
+  repository/   parameterized JdbcTemplate SQL constants + RowMappers (User, Slot, Appointment, Provider, Notification, Health, AiConversation)
   dto/          immutable request/response objects
   auth/         JwtService + JwtAuthFilter (login token), UserSession (caller identity), SessionAuth (401/403 guards)
-  config/       PasswordConfig (BCrypt), CorsConfig (frontend origin + cookies)
+  config/       PasswordConfig (BCrypt), CorsConfig (frontend origin + cookies), CacheConfig (Redis slot cache), DatabaseInitializer (seeds an empty hosted database)
   ai/           BookingTools (agent tools), ChatAgentService, ReminderAgent, KnowledgeService (RAG)
 src/main/resources/
-  application.properties   PostgreSQL datasource, sql.init, CORS origins, notification timeouts/retry/poller
+  application.properties   PostgreSQL datasource, sql.init, CORS origins, notification timeouts/retry/poller, Gemini models, reminder timer
   schema.sql               one portable schema for PostgreSQL and H2, incl. the double-booking UNIQUE key and notifications outbox
   seed.sql                 4 users, 2 providers, 3 services, 7 open future slots + 1 booked appointment 6h after boot
   knowledge/               shuttleflow-policies.md, the RAG knowledge source
@@ -358,10 +363,11 @@ src/test/                  unit, integration, and concurrency tests (H2 profile;
 frontend/                  Next.js app (app/ pages, lib/api.js, next.config.mjs /api rewrite)
 docs/                      decisions, schema notes, feature specs 01-13
 Dockerfile, docker-compose.yml, .env.example   container build and one-command run
+render.yaml                Render blueprint for the hosted API
 .github/workflows/ci.yml   CI: mvn -B verify with a PostgreSQL service
 tools/dashboard/           local project dashboard (python3 tools/dashboard/server.py)
 ```
 
-`games`, `scores`, and `shots` — the tables behind head-to-head tracking — are intentionally left out of the M1 schema; they land once the booking core is solid.
+`games`, `scores`, and `shots` — the tables behind head-to-head tracking — are intentionally left out of the schema; they are post-course work.
 
-See the Milestone 1 report for the full ER diagram, wireframes, and architecture writeup.
+Design decisions and schema notes are in `docs/decisions.md` and `docs/schema-notes.md`. The milestone reports (ER diagram, wireframes, architecture writeup) are course submissions and are not kept in this repository.
