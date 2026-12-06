@@ -78,8 +78,9 @@
 75. 2026-11-23 — Alex Nguyen — Rewrote git history on main, feature/deploy and feature/nextjs-jwt with git filter-branch to remove every milestone folder, report and spec PDF (Milestone2–4/, FinalMilestone/, docs/CMPE 172 Milestone 1.pdf) and force-pushed; commit hashes quoted in earlier entries now refer to the pre-rewrite history.
 76. 2026-12-06 — Alex Nguyen — Brought the README up to date for the final delivery: demo video link, Final roadmap row, test count corrected to 156, cache and database initializer tests listed, project structure filled in, and the pointer to the removed Milestone 1 report replaced.
 77. 2026-12-06 — Alex Nguyen — Moved the local-only milestone folders (Milestone1–4/, FinalMilestone/) out of the repository folder to the macOS Trash and pushed main with the final README update.
+78. 2026-12-06 — Alex Nguyen — Permanently deleted the trashed milestone folders (Milestone1–4/, FinalMilestone/) after confirming a separate copy of final-report.pdf exists.
 
 ## What's next
-**Submit the repository link, final-report.pdf and the unlisted video link (https://youtu.be/ovM9a5MK8Qo) on Canvas; final-report.pdf is now in the macOS Trash under `ShuttleFlow-milestones-2026-12-06/FinalMilestone/`, so take it from there before emptying the Trash.**
+**Submit the repository link, final-report.pdf (from the copy kept outside the repository) and the unlisted video link (https://youtu.be/ovM9a5MK8Qo) on Canvas.**
 
-**Why this is next:** the Canvas submission is the only deliverable left, and it needs the report PDF that was just moved out of the repository folder.
+**Why this is next:** the Canvas submission is the only deliverable left; the code, README and demo video are done and pushed.
