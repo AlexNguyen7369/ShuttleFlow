@@ -76,8 +76,9 @@
 73. 2026-11-23 — Alex Nguyen — Added the free-tier hosting limits to the Final report's limitations table (Render 512 MB RAM, memory-only Key Value, Neon storage/compute caps, idle suspend and the 5-connection pool, seed dates that stop moving forward, Vercel Hobby non-commercial limits) and reprinted final-report.pdf (20 pages).
 74. 2026-11-23 — Alex Nguyen — Took non-code files out of git (FinalMilestone/, Milestone2–4/, docs/CMPE 172 Milestone 1.pdf: reports, specs, checklists, plans) and gitignored them so they stay local only, and removed the README and CLAUDE.md references to them.
 75. 2026-11-23 — Alex Nguyen — Rewrote git history on main, feature/deploy and feature/nextjs-jwt with git filter-branch to remove every milestone folder, report and spec PDF (Milestone2–4/, FinalMilestone/, docs/CMPE 172 Milestone 1.pdf) and force-pushed; commit hashes quoted in earlier entries now refer to the pre-rewrite history.
+76. 2026-12-06 — Alex Nguyen — Brought the README up to date for the final delivery: demo video link, Final roadmap row, test count corrected to 156, cache and database initializer tests listed, project structure filled in, and the pointer to the removed Milestone 1 report replaced.
 
 ## What's next
-**Record the 5–10 minute demo video: app running locally, booking flow, double-booking prevented, notification sent and fallback with the stub down, both AI agents with grounded Q&A, and the Redis cache; then submit the repository link, final-report.pdf and the unlisted video link on Canvas.**
+**Push `main` so the hosted README carries the demo video link, then submit the repository link, final-report.pdf and the video link (https://youtu.be/ovM9a5MK8Qo) on Canvas.**
 
-**Why this is next:** the video and the Canvas submission are the only deliverables left, and the video follows the report's section order.
+**Why this is next:** the demo video is recorded, so the Canvas submission is the only deliverable left, and the graders read the README from the pushed repository.
