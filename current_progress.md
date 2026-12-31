@@ -79,8 +79,9 @@
 76. 2026-12-06 — Alex Nguyen — Brought the README up to date for the final delivery: demo video link, Final roadmap row, test count corrected to 156, cache and database initializer tests listed, project structure filled in, and the pointer to the removed Milestone 1 report replaced.
 77. 2026-12-06 — Alex Nguyen — Moved the local-only milestone folders (Milestone1–4/, FinalMilestone/) out of the repository folder to the macOS Trash and pushed main with the final README update.
 78. 2026-12-06 — Alex Nguyen — Permanently deleted the trashed milestone folders (Milestone1–4/, FinalMilestone/) after confirming a separate copy of final-report.pdf exists.
+79. 2026-12-31 — Alex Nguyen — Started the move from Spring Boot to a TypeScript backend inside the Next.js app (branch ts-migration): added the Drizzle schema matching the existing tables exactly, an idempotent baseline migration plus an ai_messages chat-memory table, the seed and db:migrate/seed/reset scripts, and Vitest schema tests on real PostgreSQL.
 
 ## What's next
-**Submit the repository link, final-report.pdf (from the copy kept outside the repository) and the unlisted video link (https://youtu.be/ovM9a5MK8Qo) on Canvas.**
+**Port login to TypeScript: the HS256 JWT cookie (SF_AUTH), the 401/403 caller guards, and the /api/auth routes with their tests.**
 
-**Why this is next:** the Canvas submission is the only deliverable left; the code, README and demo video are done and pushed.
+**Why this is next:** every other endpoint identifies its caller through this token, so bookings, provider routes and the assistant cannot be ported until it exists.
