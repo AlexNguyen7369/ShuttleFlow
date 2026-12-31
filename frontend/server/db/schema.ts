@@ -148,3 +148,9 @@ export const aiMessages = pgTable("ai_messages", {
   foreignKey({ name: "ai_messages_user_id_fkey", columns: [t.userId], foreignColumns: [users.userId] }),
   check("ai_messages_role_check", sql`${t.role} IN ('user', 'assistant')`),
 ]);
+
+// Running totals shown by GET /api/metrics. In the database so every server instance adds to the same numbers.
+export const metricsCounters = pgTable("metrics_counters", {
+  name: varchar("name", { length: 50 }).primaryKey(),
+  value: bigint("value", { mode: "number" }).notNull().default(0),
+});

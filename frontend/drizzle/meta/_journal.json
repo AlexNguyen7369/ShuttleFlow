@@ -22,6 +22,13 @@
       "when": 1798745948054,
       "tag": "0002_booked_requires_active_slot",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798746476193,
+      "tag": "0003_metrics_counters",
+      "breakpoints": true
     }
   ]
 }

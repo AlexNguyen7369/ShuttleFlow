@@ -122,8 +122,9 @@ Browser ──► Vercel (Next.js pages + /api Route Handlers) ──► Neon (P
    `DATABASE_URL` to the Production environment and give Preview its own database (a Neon branch),
    or a branch push will migrate production.
 
-**Serverless caveats.** `GET /api/metrics` counters and the mock notification receiver are kept in
-memory per server instance, so they reset and are not shared between instances.
+**Serverless caveat.** The mock notification receiver remembers the keys it has seen in memory per
+server instance, so that list resets and is not shared between instances. The `GET /api/metrics`
+counters are stored in PostgreSQL (`metrics_counters`) and are shared.
 
 ## Endpoints
 

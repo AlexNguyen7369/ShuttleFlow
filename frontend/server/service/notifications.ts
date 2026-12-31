@@ -89,7 +89,7 @@ export async function dispatch(notificationId: number) {
     : await outbox.recordFailedRound(db, notificationId, now, MAX_ROUNDS);
   // A racing sender (fast path vs poller) already finished this row; don't count it twice.
   if (updated !== 1) return;
-  count(result === "SENT" ? "notificationsSent" : "notificationFailures");
+  await count(result === "SENT" ? "notificationsSent" : "notificationFailures");
 }
 
 /**

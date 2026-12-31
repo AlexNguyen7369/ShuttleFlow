@@ -57,10 +57,10 @@ export async function run() {
       continue;
     }
     queued++;
-    count("remindersQueued");
+    await count("remindersQueued");
     if (written === null) {
       fallbacks++;
-      count("reminderFallbacks");
+      await count("reminderFallbacks");
     }
   }
   console.info(`Reminder run scanned=${due.length} queued=${queued} fallbacks=${fallbacks}`);

@@ -44,7 +44,7 @@ export async function book(request: BookingRequest, caller: Caller) {
       return { booked, notificationId };
     }, { isolationLevel: "read committed" });
 
-    count("bookingsCreated");
+    await count("bookingsCreated");
     notifications.sendSoon(result.notificationId);
     console.info(`Booking created appointmentId=${result.booked.appointmentId} slotId=${slotId} userId=${user.userId}`);
     return result.booked;
@@ -52,7 +52,7 @@ export async function book(request: BookingRequest, caller: Caller) {
     const failure = isUniqueViolation(error) ? bookingConflict() : error;
     if (isBookingConflict(failure)) {
       console.warn(`Booking conflict slotId=${slotId}`);
-      count("bookingConflicts");
+      await count("bookingConflicts");
     }
     throw failure;
   }

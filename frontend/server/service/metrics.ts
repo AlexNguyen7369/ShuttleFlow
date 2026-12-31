@@ -1,26 +1,27 @@
 import { db } from "../db/client";
+import * as metrics from "../repository/metrics";
 import { countPending } from "../repository/notifications";
 
-// Running totals since this server instance started; a monitoring tool derives rates from them.
-// shortcut: in-memory and per instance, so on serverless each instance counts only its own
-// requests; move the counters to a database table or a metrics service when the numbers matter.
-const counters = {
-  bookingsCreated: 0,
-  bookingConflicts: 0,
-  notificationsSent: 0,
-  notificationFailures: 0,
-  remindersQueued: 0,
+// Running totals; a monitoring tool derives rates from them. Stored in PostgreSQL
+// (metrics_counters) so all server instances share them and they survive restarts.
+const NAMES = [
+  "bookingsCreated", "bookingConflicts", "notificationsSent", "notificationFailures",
+  "remindersQueued",
   /** Reminders that used the template because the LLM failed or its text failed the self-check. */
-  reminderFallbacks: 0,
-};
+  "reminderFallbacks",
+] as const;
 
-export const count = (name: keyof typeof counters) => void counters[name]++;
+/** Never rejects: a failed count must not fail the booking or send it describes. */
+export const count = (name: (typeof NAMES)[number]) =>
+  metrics.increment(db, name).catch((error) => console.error("Metric not counted:", name, (error as Error).name));
 
 export async function snapshot() {
-  const { bookingsCreated, bookingConflicts, notificationsSent, notificationFailures, ...reminders } = counters;
-  return {
+  const totals = await metrics.findAll(db);
+  const [bookingsCreated, bookingConflicts, notificationsSent, notificationFailures, ...reminders] =
+    NAMES.map((name) => [name, totals[name] ?? 0] as const);
+  return Object.fromEntries([
     bookingsCreated, bookingConflicts, notificationsSent, notificationFailures,
-    pendingNotifications: await countPending(db),
+    ["pendingNotifications", await countPending(db)],
     ...reminders,
-  };
+  ]);
 }

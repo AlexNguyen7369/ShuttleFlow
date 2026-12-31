@@ -93,6 +93,7 @@
 90. 2026-12-31 — Alex Nguyen — Closed a hole in the double-booking backstop (migration 0002): the appointments CHECK now requires active_slot_id IS NOT NULL while BOOKED, because a NULL made the old comparison unknown, which a CHECK accepts and the UNIQUE key ignores; test written first and seen failing; 105 tests.
 91. 2026-12-31 — Alex Nguyen — Cleaned up after the migration: set the Turbopack root so the build no longer warns about two lockfiles, added a catch-all route so unknown /api paths return a JSON 404, made the dashboard read removed Spring Boot evidence from the last commit that had it, and updated the feature specs to the /api paths and TypeScript names; confirmed the migrations apply to a database the Spring Boot version created; 106 tests.
 92. 2026-12-31 — Alex Nguyen — Made every API route answer an unserved HTTP method with a JSON 405 instead of an empty response; 107 tests.
+93. 2026-12-31 — Alex Nguyen — Moved the /api/metrics counters from per-instance memory to a metrics_counters table (migration 0003) so all serverless instances share them; 107 tests.
 
 ## What's next
 **Deploy the TypeScript version: set DATABASE_URL (Production scope only), JWT_SECRET, JWT_COOKIE_SECURE, GEMINI_API_KEY and CRON_SECRET on the Vercel project, remove API_URL, merge ts-migration into main, confirm /api/health on the live site, then delete the Render service.**

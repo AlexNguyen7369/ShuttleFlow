@@ -274,7 +274,8 @@ and "no ORM" decisions above.
     the new `ai_messages` table; the one-message-at-a-time chat lock is a `busy_until` column on `ai_conversations`
     (migration 0001), claimed with one `UPDATE` and expiring by itself. An advisory lock was tried
     first and rejected: it held a pooled connection during the model call and could exhaust the pool.
-    Metrics counters, the mock receiver's seen keys and the policy embeddings stay in memory per
+    Metrics counters moved to the `metrics_counters` table (migration 0003), incremented with one
+    atomic upsert. The mock receiver's seen keys and the policy embeddings stay in memory per
     instance (marked `shortcut:` in the code).
 11. **Wall-clock times stay strings.** `TIMESTAMP` values are never turned into `Date` objects, and
     "now" is read from the database clock, so server and database cannot disagree about the time.
