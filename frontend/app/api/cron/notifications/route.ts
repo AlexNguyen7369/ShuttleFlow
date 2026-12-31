@@ -7,3 +7,4 @@ export const GET = route(async ({ request }) => {
   requireCron(request);
   return { dispatched: await sendDue() };
 });
+export { methodNotAllowed as POST, methodNotAllowed as PUT, methodNotAllowed as PATCH, methodNotAllowed as DELETE } from "@/server/http";

@@ -8,3 +8,4 @@ export const POST = route(async ({ request, caller }) => {
 });
 
 export const GET = route(async ({ request, caller }) => list(request.nextUrl.searchParams.get("view"), caller));
+export { methodNotAllowed as PUT, methodNotAllowed as PATCH, methodNotAllowed as DELETE } from "@/server/http";

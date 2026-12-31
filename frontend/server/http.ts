@@ -33,6 +33,11 @@ export function route<P = Record<string, never>>(handler: (context: Context<P>) 
   };
 }
 
+/** Exported by a route file for each method it does not serve, so the 405 is JSON like every other API error. */
+export const methodNotAllowed = route<any>(async () => {
+  throw new ApiError(405, "Method Not Allowed");
+});
+
 /**
  * The JSON object in the request body; anything else is a 400. The Content-Type must be JSON: a
  * cross-site HTML form cannot send that type, so another site cannot submit this endpoint (for

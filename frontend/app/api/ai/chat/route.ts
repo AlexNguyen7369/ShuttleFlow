@@ -5,3 +5,4 @@ import { readBody, route, stringField } from "@/server/http";
 export const maxDuration = 60;
 
 export const POST = route(async ({ request, caller }) => chat(stringField((await readBody(request)).message), caller));
+export { methodNotAllowed as GET, methodNotAllowed as PUT, methodNotAllowed as PATCH, methodNotAllowed as DELETE } from "@/server/http";

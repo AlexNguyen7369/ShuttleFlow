@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { GET as missing } from "@/app/api/[...path]/route";
-import { GET as health } from "@/app/api/health/route";
+import { GET as health, POST as healthPost } from "@/app/api/health/route";
 import { GET as home } from "@/app/api/route";
 import { GET as slots } from "@/app/api/slots/route";
 import { db } from "@/server/db/client";
@@ -95,5 +95,10 @@ describe("unknown /api path", () => {
   it("404 as JSON, not an HTML page", async () => {
     const { status, json } = await call(missing, "GET", "/api/nope", { params: { path: ["nope"] } as never });
     expect([status, json]).toEqual([404, { error: "Not Found" }]);
+  });
+
+  it("405 as JSON for a method a route does not serve", async () => {
+    const { status, json } = await call(healthPost, "POST", "/api/health");
+    expect([status, json]).toEqual([405, { error: "Method Not Allowed" }]);
   });
 });

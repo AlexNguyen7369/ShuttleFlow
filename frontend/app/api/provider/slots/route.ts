@@ -18,3 +18,4 @@ export const POST = route(async ({ request, caller }) => {
   }, caller);
   return Response.json(created, { status: 201 });
 });
+export { methodNotAllowed as GET, methodNotAllowed as PUT, methodNotAllowed as PATCH, methodNotAllowed as DELETE } from "@/server/http";

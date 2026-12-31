@@ -15,3 +15,4 @@ export const GET = route(async ({ request }) => {
     page: intParam("page", query.get("page")) ?? 1,
   });
 });
+export { methodNotAllowed as POST, methodNotAllowed as PUT, methodNotAllowed as PATCH, methodNotAllowed as DELETE } from "@/server/http";

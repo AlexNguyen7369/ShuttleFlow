@@ -155,7 +155,7 @@ All API routes are under `/api`.
 Every error from a handler is `{"error": "..."}` with no stack trace, SQL, or credential detail
 (`server/http.ts`). Request bodies must be `Content-Type: application/json` (`415` otherwise), which
 also stops another site's HTML form from submitting them. An unknown `/api` path
-returns `404 {"error":"Not Found"}` (`app/api/[...path]/route.ts`).
+returns `404 {"error":"Not Found"}` and an unserved method `405 {"error":"Method Not Allowed"}`.
 
 ```bash
 curl http://localhost:5173/api
@@ -287,7 +287,7 @@ origin, so the JWT cookie is first-party and no CORS is needed.
 ```bash
 createdb shuttleflow_ts_test   # once; or point TEST_DATABASE_URL at another empty database
 cd frontend
-npm test                       # 106 tests on real PostgreSQL; no Gemini key needed
+npm test                       # 107 tests on real PostgreSQL; no Gemini key needed
 npm run typecheck
 npm run build                  # Next.js production build
 ```
