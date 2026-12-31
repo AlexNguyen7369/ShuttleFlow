@@ -91,3 +91,19 @@ export async function dispatch(notificationId: number) {
   if (updated !== 1) return;
   count(result === "SENT" ? "notificationsSent" : "notificationFailures");
 }
+
+/**
+ * Queues one reminder; the after-response send, poller, retry and dead-letter rules then apply
+ * unchanged. A second reminder for the same appointment violates the UNIQUE idempotency key, so a
+ * duplicate can never be queued (the caller sees a unique violation).
+ */
+export async function enqueueReminder(appointmentId: number, recipient: string, message: string) {
+  const notificationId = await outbox.insert(db, {
+    appointmentId, idempotencyKey: `REMINDER:${appointmentId}`, type: APPOINTMENT_REMINDER, recipient, message,
+  });
+  sendSoon(notificationId);
+}
+
+/** The plain reminder text, used when the AI text is missing or fails the self-check. */
+export const reminderTemplate = (serviceName: string, providerName: string, startTime: string) =>
+  `Reminder: your ${serviceName} at ${providerName} starts ${when(startTime)}.`;

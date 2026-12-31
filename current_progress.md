@@ -87,8 +87,9 @@
 84. 2026-12-31 — Alex Nguyen — Ported the provider endpoints to TypeScript: POST /api/provider/slots (ownership check, future-time validation, 409 on the UNIQUE provider/start key), DELETE /api/provider/slots/{id} (row lock; cancelled history kept), GET /api/provider/services and GET /api/provider/appointments; 9 tests.
 85. 2026-12-31 — Alex Nguyen — Ported the policy question answering (RAG) to TypeScript with the Vercel AI SDK and Gemini: one embedded document per policy section, top-3 cosine retrieval, a grounded answer with its sources at POST /api/ai/ask, and the lookupPolicy tool; 9 tests using offline mock models.
 86. 2026-12-31 — Alex Nguyen — Ported the booking assistant to TypeScript with the Vercel AI SDK: propose/confirm tools that call the services as the logged-in user, turn counter and pending action in ai_conversations, chat memory in ai_messages, a PostgreSQL advisory lock allowing one message at a time per user, and POST /api/ai/chat; 18 tests driven by a scripted mock model.
+87. 2026-12-31 — Alex Nguyen — Ported the reminder agent to TypeScript: finds booked appointments starting within 24 hours without a reminder, has Gemini write the text, self-checks provider and start time with a template fallback, queues through the outbox (UNIQUE key makes overlapping runs safe), with POST /api/ai/reminders/run and a cron route; 8 tests. All 21 Spring Boot endpoints now have a TypeScript equivalent (100 tests).
 
 ## What's next
-**Port the reminder agent to TypeScript: find booked appointments starting within 24 hours, have the model write the reminder, self-check it against the database record with a template fallback, queue it through the outbox, and expose POST /api/ai/reminders/run plus a cron route.**
+**Cut over to the TypeScript backend: stop forwarding /api to Spring Boot, verify the app end to end against PostgreSQL and Gemini, then remove the Java service, Docker and Render files and update CI, README and CLAUDE.md.**
 
-**Why this is next:** it is the last feature still running only in Spring Boot; once it is ported the frontend can stop forwarding /api to the Java service and that service can be removed.
+**Why this is next:** every endpoint is ported and tested, so the Java service is now dead weight that still owns the deployment, the CI job and the project rules.
