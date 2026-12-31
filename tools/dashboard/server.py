@@ -138,8 +138,23 @@ def history():
 
 
 TASK_ID = re.compile(r"^M(\d+)-(\d+)$")
-# Last commit that still contained the Spring Boot service; milestone evidence under src/ is read from it.
-LEGACY_REF = "2d1ddac"
+
+
+def removed_ref(rel):
+    """The last revision that still had a file since removed from the repo (e.g. the Spring Boot service), or None."""
+    code, out, _ = git("log", "-1", "--diff-filter=D", "--format=%h", "--", rel)
+    return f"{out.strip()}^" if code == 0 and out.strip() else None
+
+
+def section_range(lines, heading):
+    """Line range of a Markdown section named by its heading line, so evidence survives edits elsewhere in the file."""
+    if heading not in lines:
+        return None
+    start = lines.index(heading) + 1
+    level = len(heading) - len(heading.lstrip("#"))
+    end = next((i for i in range(start, len(lines)) if lines[i].startswith("#") and len(lines[i]) - len(lines[i].lstrip("#")) <= level
+                and lines[i].lstrip("#").startswith(" ")), len(lines))
+    return start, end
 
 # Board-generated completed tasks use this same evidence path as hand-written
 # additions. These are representative, verifiable locations for every task
@@ -147,12 +162,12 @@ LEGACY_REF = "2d1ddac"
 IMPLEMENTED_EVIDENCE = {
     "M1-01": [("Database decision", "docs/decisions.md", 51, 58)],
     "M1-02": [("Schema contract", "src/main/resources/schema.sql", 35, 61)],
-    "M1-03": [("Layered architecture", "README.md", 177, 194)],
-    "M1-04": [("Verification commands", "README.md", 144, 157)],
+    "M1-03": [("Layered architecture", "README.md", "## Project structure", 0)],
+    "M1-04": [("Verification commands", "README.md", "## Testing", 0)],
     "M1-05": [("Home controller", "src/main/java/com/shuttleflow/controller/HomeController.java", 1, 21)],
     "M1-06": [("Slot filtering and pagination SQL", "src/main/java/com/shuttleflow/repository/SlotRepository.java", 26, 107)],
     "M1-07": [("Schema tables and constraints", "src/main/resources/schema.sql", 7, 62), ("Seed data", "src/main/resources/seed.sql", 1, 25)],
-    "M1-08": [("Project implementation rules", "AGENTS.md", 1, 35)],
+    "M1-08": [("Project implementation rules", "CLAUDE.md", "## Hard rules", 0)],
     "M2-10": [("M2 slot filters and LIMIT/OFFSET", "src/main/java/com/shuttleflow/repository/SlotRepository.java", 26, 107)],
     "M2-11": [("Customer booking service", "src/main/java/com/shuttleflow/service/AppointmentService.java", 32, 72)],
     "M2-12": [("Transaction and row lock", "src/main/java/com/shuttleflow/service/AppointmentService.java", 32, 72), ("Unique active booking backstop", "src/main/resources/schema.sql", 46, 61)],
@@ -165,8 +180,8 @@ IMPLEMENTED_EVIDENCE = {
     "M2-19": [("Service rule tests", "src/test/java/com/shuttleflow/service/M2ServiceRulesTest.java", 1, 66)],
     "M2-20": [("Endpoint integration tests", "src/test/java/com/shuttleflow/controller/M2EndpointIntegrationTest.java", 1, 150)],
     "M2-21": [("Two-thread same-slot race", "src/test/java/com/shuttleflow/concurrency/ConcurrentBookingTest.java", 29, 75)],
-    "M2-22": [("Published endpoint and concurrency evidence", "README.md", 35, 142)],
-    "M2-23": [("Build verification commands", "AGENTS.md", 83, 90)],
+    "M2-22": [("Published endpoints", "README.md", "## Endpoints", 0)],
+    "M2-23": [("Build verification commands", "CLAUDE.md", "## Build and test", 0)],
     "M2-24": [("PostgreSQL generated-key handling", "src/main/java/com/shuttleflow/repository/ProviderRepository.java", 35, 75), ("Appointment generated key", "src/main/java/com/shuttleflow/repository/AppointmentRepository.java", 20, 58)],
     "M2-25": [("Portable active-booking constraint", "src/main/resources/schema.sql", 46, 61)],
     "M2-26": [("Future-only slot query", "src/main/java/com/shuttleflow/repository/SlotRepository.java", 26, 43), ("Relative seed slots", "src/main/resources/seed.sql", 19, 25)],
@@ -174,9 +189,9 @@ IMPLEMENTED_EVIDENCE = {
     "M2-28": [("Session fixation defense", "src/main/java/com/shuttleflow/service/AuthService.java", 44, 52), ("Explicit booking isolation", "src/main/java/com/shuttleflow/service/AppointmentService.java", 32, 42), ("Safe framework errors", "src/main/java/com/shuttleflow/controller/ApiExceptionHandler.java", 60, 77)],
     "M2-29": [("CORS with session cookies", "src/main/java/com/shuttleflow/config/CorsConfig.java", 1, 45), ("Completed browser client", "frontend/src/app.js", 18, 110)],
     "M2-30": [("Expanded integration coverage", "src/test/java/com/shuttleflow/controller/M2EndpointIntegrationTest.java", 1, 150), ("PostgreSQL race coverage", "src/test/java/com/shuttleflow/concurrency/PostgresConcurrentBookingTest.java", 1, 125)],
-    "M2-31": [("Browser/API verification target", "frontend/README.md", 1, 18)],
-    "M2-32": [("Technical implementation evidence", "README.md", 35, 142), ("Concurrency decision record", "docs/decisions.md", 67, 86)],
-    "M2-33": [("M2 architecture summary", "README.md", 177, 204)]
+    "M2-31": [("Browser/API verification target", "frontend/README.md", "# ShuttleFlow app (Next.js)", 0)],
+    "M2-32": [("Booking transaction and concurrency", "README.md", "### Booking transaction and concurrency", 0), ("Concurrency decision record", "docs/decisions.md", 67, 86)],
+    "M2-33": [("Architecture summary", "README.md", "## Tech stack", 0)]
 }
 
 
@@ -214,11 +229,18 @@ def implemented_additions():
             rel = str(entry.get("file", ""))
             lines = source_lines(rel)
             label = entry.get("label", "Implementation evidence")
-            if lines is None and rel.startswith("src/"):
-                lines = source_lines(rel, LEGACY_REF)
-                label += f" (Spring Boot version, as of {LEGACY_REF})"
-            start = int(entry.get("start", 1))
-            end = int(entry.get("end", start))
+            if lines is None and (ref := removed_ref(rel)):
+                lines = source_lines(rel, ref)
+                label += f" (removed since; as of {ref})"
+            if isinstance(entry.get("start"), str):
+                # A heading instead of line numbers: the whole section under it.
+                found = section_range(lines or [], entry["start"])
+                if not found:
+                    continue
+                start, end = found
+            else:
+                start = int(entry.get("start", 1))
+                end = int(entry.get("end", start))
             if lines is None or start < 1 or end < start or end > len(lines):
                 continue
             evidence.append({
