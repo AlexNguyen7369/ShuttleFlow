@@ -1,5 +1,5 @@
 # Feature 6: Coach / court manager login
-Endpoint: POST /auth/provider/login
+Endpoint: POST /api/auth/provider/login
 Status: implemented (2026-10-07)
 
 ## Acceptance criteria

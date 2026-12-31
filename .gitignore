@@ -34,3 +34,5 @@ node_modules/
 /package.json
 /package-lock.json
 frontend/tsconfig.tsbuildinfo
+
+__pycache__/

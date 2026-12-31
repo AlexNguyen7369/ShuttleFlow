@@ -1,7 +1,7 @@
 # Feature 2: Browse and filter open slots
 Status: implemented (2026-09-29)
 
-Endpoint: GET /slots?providerId={id}&sessionType={OPEN_PLAY|COACHING}&serviceId={id}&date={yyyy-MM-dd}&page={n}
+Endpoint: GET /api/slots?providerId={id}&sessionType={OPEN_PLAY|COACHING}&serviceId={id}&date={yyyy-MM-dd}&page={n}
 
 ## Acceptance criteria
 - No filters → 200, first page of OPEN slots ordered by `start_time`

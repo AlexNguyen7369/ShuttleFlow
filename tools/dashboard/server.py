@@ -138,6 +138,8 @@ def history():
 
 
 TASK_ID = re.compile(r"^M(\d+)-(\d+)$")
+# Last commit that still contained the Spring Boot service; milestone evidence under src/ is read from it.
+LEGACY_REF = "2d1ddac"
 
 # Board-generated completed tasks use this same evidence path as hand-written
 # additions. These are representative, verifiable locations for every task
@@ -211,12 +213,16 @@ def implemented_additions():
         for entry in declared:
             rel = str(entry.get("file", ""))
             lines = source_lines(rel)
+            label = entry.get("label", "Implementation evidence")
+            if lines is None and rel.startswith("src/"):
+                lines = source_lines(rel, LEGACY_REF)
+                label += f" (Spring Boot version, as of {LEGACY_REF})"
             start = int(entry.get("start", 1))
             end = int(entry.get("end", start))
             if lines is None or start < 1 or end < start or end > len(lines):
                 continue
             evidence.append({
-                "label": entry.get("label", "Implementation evidence"),
+                "label": label,
                 "file": rel,
                 "start": start,
                 "end": end,
@@ -303,25 +309,25 @@ def context_summary(path, is_dir):
     relative = str(path.relative_to(ROOT)) if path != ROOT else "."
     if is_dir:
         summaries = {
-            "src": "Application source: HTTP controllers, business services, repositories, DTOs, authentication, and tests.",
-            "frontend": "Browser-facing entry point and presentation assets for the booking workflow.",
+            "server": "TypeScript backend: services, repositories, database schema, authentication, and AI agents.",
+            "app": "Next.js pages and the API Route Handlers under app/api.",
+            "drizzle": "SQL migrations and seed data.",
+            "tests": "Vitest suites that run against a real PostgreSQL database.",
+            "frontend": "The whole application: Next.js pages, API routes, and the TypeScript backend.",
             "docs": "Feature contracts, schema notes, design decisions, and milestone evidence.",
             "tools": "Project tooling, including the live engineering dashboard.",
-            "resources": "Runtime configuration, database schema, and seed data.",
-            "main": "Spring Boot application code organized by architectural layer.",
-            "test": "Automated unit, endpoint, integration, and concurrency coverage.",
         }
         return summaries.get(name, f"Project area containing {relative}.")
     suffix = path.suffix.lower()
-    if "/controller/" in f"/{relative}/": return "HTTP boundary: translates requests and responses."
+    if "/app/api/" in f"/{relative}/": return "HTTP boundary: translates requests and responses."
     if "/service/" in f"/{relative}/": return "Business rules, validation, authorization, and transaction boundary."
-    if "/repository/" in f"/{relative}/": return "Parameterized SQL and database access."
-    if "/dto/" in f"/{relative}/": return "Immutable request or response shape crossing the API boundary."
-    if "/auth/" in f"/{relative}/": return "Session and role context used by the security boundary."
-    if suffix in {".sql", ".properties", ".yml", ".yaml"}: return "Runtime/database configuration used by the Spring application."
+    if "/repository/" in f"/{relative}/": return "Parameterized queries and database access."
+    if "/auth/" in f"/{relative}/": return "Login token and role guards used by the security boundary."
+    if suffix == ".sql": return "Database migration or seed data."
+    if suffix in {".yml", ".yaml", ".json"}: return "Project or deployment configuration."
     if suffix in {".md", ".pdf"}: return "Project documentation or specification evidence."
     if suffix in {".js", ".css", ".html"}: return "Frontend/dashboard presentation asset."
-    if suffix == ".java": return "Java application or test source."
+    if suffix in {".ts", ".mts", ".tsx"}: return "TypeScript application or test source."
     return "Project file."
 
 

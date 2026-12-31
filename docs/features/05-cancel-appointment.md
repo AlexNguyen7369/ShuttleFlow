@@ -1,5 +1,5 @@
 # Feature 5: Cancel my appointment
-Endpoint: DELETE /appointments/{id}
+Endpoint: DELETE /api/appointments/{id}
 Status: implemented (2026-10-08)
 
 ## Acceptance criteria

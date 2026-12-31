@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
+import { GET as missing } from "@/app/api/[...path]/route";
 import { GET as health } from "@/app/api/health/route";
 import { GET as home } from "@/app/api/route";
 import { GET as slots } from "@/app/api/slots/route";
@@ -87,5 +88,12 @@ describe("GET /api and /api/health", () => {
   it("is UP when the database answers", async () => {
     const response = await call(health, "GET", "/api/health");
     expect([response.status, response.json]).toEqual([200, { status: "UP", database: "UP" }]);
+  });
+});
+
+describe("unknown /api path", () => {
+  it("404 as JSON, not an HTML page", async () => {
+    const { status, json } = await call(missing, "GET", "/api/nope", { params: { path: ["nope"] } as never });
+    expect([status, json]).toEqual([404, { error: "Not Found" }]);
   });
 });

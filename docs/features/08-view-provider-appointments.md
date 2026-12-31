@@ -1,5 +1,5 @@
 # Feature 8: View appointments booked with me
-Endpoint: GET /provider/appointments
+Endpoint: GET /api/provider/appointments
 Status: implemented (2026-10-08)
 
 ## Acceptance criteria

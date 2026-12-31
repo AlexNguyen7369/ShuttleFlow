@@ -1,5 +1,5 @@
 # Feature 3: Book a slot for open play
-Endpoint: POST /appointments
+Endpoint: POST /api/appointments
 Status: implemented (2026-10-08)
 
 Request body: `{ "slotId": 4 }`
