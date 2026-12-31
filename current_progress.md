@@ -85,8 +85,9 @@
 82. 2026-12-31 — Alex Nguyen — Ported booking to TypeScript: POST/GET /api/appointments and DELETE /api/appointments/{id} run in READ COMMITTED Drizzle transactions with SELECT ... FOR UPDATE, translate the UNIQUE (active_slot_id) violation to 409 'Court is already booked.', and write the outbox row in the same transaction; 13 tests, including 12 simultaneous bookings of one slot on real PostgreSQL where exactly one wins.
 83. 2026-12-31 — Alex Nguyen — Ported notification delivery to TypeScript: the gateway (3 s timeout, 3 attempts with doubling backoff, no retry on 4xx), the send after the response via Next.js after(), dead-lettering after 5 rounds, the mock receiver at POST /api/mock-notifications, a secret-protected cron route replacing the 30-second poller, and GET /api/metrics; 13 tests.
 84. 2026-12-31 — Alex Nguyen — Ported the provider endpoints to TypeScript: POST /api/provider/slots (ownership check, future-time validation, 409 on the UNIQUE provider/start key), DELETE /api/provider/slots/{id} (row lock; cancelled history kept), GET /api/provider/services and GET /api/provider/appointments; 9 tests.
+85. 2026-12-31 — Alex Nguyen — Ported the policy question answering (RAG) to TypeScript with the Vercel AI SDK and Gemini: one embedded document per policy section, top-3 cosine retrieval, a grounded answer with its sources at POST /api/ai/ask, and the lookupPolicy tool; 9 tests using offline mock models.
 
 ## What's next
-**Port the booking assistant to TypeScript with the Vercel AI SDK and Gemini: conversation state and chat memory in the database, the propose/confirm booking tools, and POST /api/ai/chat, with tests that run the tools without calling the model.**
+**Port the booking assistant to TypeScript: conversation state and chat memory in the database, the propose/confirm booking tools, and POST /api/ai/chat, with tests that drive the tools through a scripted mock model.**
 
-**Why this is next:** the assistant is the largest piece still on Spring AI, and the policy lookup and reminder agent reuse its model setup.
+**Why this is next:** the assistant is the largest piece still on Spring AI and it reuses the policy lookup that was just ported; only the reminder agent remains after it.
