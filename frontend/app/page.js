@@ -10,7 +10,7 @@ export default function Home() {
   useEffect(() => {
     request("/")
       .then((home) => setCount(`${home.openSlotCount} open slots right now.`))
-      .catch(() => setCount("The booking API is not reachable. Start it with mvn spring-boot:run."));
+      .catch(() => setCount("The booking API is not reachable. Check that PostgreSQL is running."));
   }, []);
 
   return (

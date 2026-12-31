@@ -1,5 +1,7 @@
 # Schema notes — Milestone 1
 
+> **2026-12-31:** the backend is now TypeScript with Drizzle. The schema below is unchanged and is defined in `frontend/server/db/schema.ts` (migrations in `frontend/drizzle/`). H2 is no longer used, so the portability notes are history. One addition: `ai_messages` holds the assistant's chat memory.
+
 Source: relational schema and justification pages of `docs/CMPE 172 Milestone 1.pdf`, compared with `src/main/resources/schema.sql`.
 
 ## Contract decision — 2026-10-07

@@ -21,7 +21,7 @@ video_script2.md
 # VibeWise learning notes
 .vibe-wise/
 
-# Local Docker secrets (.env.example is the committed template)
+# Local secrets (frontend/.env.example is the committed template)
 .env
 
 # Next.js frontend dependencies and build output

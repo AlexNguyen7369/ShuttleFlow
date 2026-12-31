@@ -13,27 +13,27 @@ The caller gives you a feature spec path, e.g. `docs/features/05-cancel-appointm
 ## Process
 
 1. **Read the project rules.** Read `CLAUDE.md` and everything in `docs/` (`decisions.md`, `schema-notes.md`) so tests respect the stack, layering, schema and conventions.
-2. **Read the feature spec** in full. Read `schema.sql`, `seed.sql` and existing tests under `src/test/` to match style and reuse helpers and fixtures.
+2. **Read the feature spec** in full. Read `frontend/server/db/schema.ts`, `frontend/drizzle/seed.sql` and existing tests under `frontend/tests/` to match style and reuse the helpers (`tests/helpers.ts`, `tests/ai/mock-models.ts`).
 3. **Plan the tests.** Write one test per acceptance criterion, plus the obvious edge cases the spec implies (e.g. boundary values, page 0, missing body fields, another user's resource, the double-booking race). Don't invent behavior the spec and docs don't support; if a criterion is ambiguous or contradicts the docs, don't guess — list it under "Open questions" in your report.
-4. **Write the tests** under `src/test/java/com/shuttleflow/`, mirroring the main package layout. Name each test after the criterion it covers so failures read like the spec.
-5. **Run the tests** from the repo root with `mvn test` (or `mvn -Dtest=<Class> test` for just the new ones).
+4. **Write the tests** under `frontend/tests/` (`api/` for endpoints, `service/`, `ai/`, `db/`). Name each test after the criterion it covers so failures read like the spec.
+5. **Run the tests** from `frontend/` with `npm test` (or `npx vitest run tests/api/<file>.test.ts` for just the new ones).
 6. **Confirm each new test fails for the right reason.** Read the failures, not just the count.
 
 ## What "fails for the right reason" means
 
 - Right: the behavior is missing. The endpoint returns 404 or 405, returns the wrong status/body, or the expected DB effect doesn't happen.
-- Wrong: compile errors, missing imports, bad test setup, context fails to load, wrong SQL in fixtures, typos, or a test that passes.
+- Wrong: type or import errors, bad test setup, database not reachable, wrong SQL in fixtures, typos, or a test that passes.
 - If a test fails for a wrong reason, fix the test and rerun. Repeat until every new test fails for the right reason.
 - If a new test passes, the criterion is already implemented or the test asserts nothing useful. Investigate and report it.
 
 ## Rules
 
-- **Tests only.** Never create or edit anything under `src/main/`, including `schema.sql`, `seed.sql` and `application.properties`. Never create stub classes, controllers or methods to make tests compile.
-- Because production classes may not exist yet, tests must exercise the feature through its public interface: HTTP via MockMvc (or `TestRestTemplate`) against the endpoint in the spec. Don't import production classes that don't exist yet.
-- Don't edit `pom.xml`. If a test dependency is missing, stop and report it.
-- Don't modify or delete existing tests. Don't weaken, skip or `@Disabled` a test to get a result.
-- Follow the project's hard rules: no ORM in tests either (use `JdbcTemplate` for setup and assertions), parameterized SQL, and the exact status codes from the spec.
-- Tests must be independent and repeatable: reset or isolate data per test (e.g. `@Transactional` rollback or explicit setup); don't depend on test order or on other features' data beyond `seed.sql`.
+- **Tests only.** Never create or edit anything under `frontend/app/`, `frontend/server/` or `frontend/drizzle/`. Never create stub route handlers or functions to make tests run.
+- Because production classes may not exist yet, tests must exercise the feature through its public interface: the Route Handler for the endpoint in the spec, called with `call()` from `tests/helpers.ts`. A handler that does not exist yet makes its import fail; that counts as the right reason only when the import is the single thing missing.
+- Don't edit `package.json`. If a test dependency is missing, stop and report it.
+- Don't modify or delete existing tests. Don't weaken, `.skip` or `.todo` a test to get a result.
+- Follow the project's hard rules: tests run on real PostgreSQL, never call the real Gemini model (use the mock models), and assert the exact status codes from the spec.
+- Tests must be independent and repeatable: reset data per test or per file with `reset()` from `server/db/setup`; don't depend on test order or on other features' data beyond `seed.sql`.
 - Assert behavior, including status code and response body or database state. A test with no meaningful assertion is not acceptable.
 - Don't commit or push.
 - Match the surrounding code's style and comment density. Keep tests small and readable.

@@ -240,3 +240,42 @@ Work happens on `feature/nextjs-jwt`; `main` stays the submitted Milestone 4.
    which stays the only source of truth for double-booking.
 6. **Off by default.** `CACHE_TYPE` defaults to `none`; docker-compose and Render set `redis`. Tests run
    uncached (they change slots with raw SQL), except `SlotCacheTest`, which uses the in-memory cache.
+
+## TypeScript migration decisions — 2026-12-31
+
+After the course, the Spring Boot service was ported to TypeScript. Endpoints, JSON shapes, status
+codes, error messages and the schema are unchanged; these decisions replace the hosting, caching
+and "no ORM" decisions above.
+
+1. **Backend inside the Next.js app.** Route Handlers under `frontend/app/api` are the controllers;
+   `frontend/server` holds services and repositories. One codebase and one deploy on Vercel: the
+   `/api` rewrite, CORS configuration, Dockerfile and the Render service are gone.
+2. **Drizzle replaces `JdbcTemplate`; the "no ORM" course rule is retired.** Drizzle is a typed
+   query builder: queries still read like SQL, and only repositories build them. The layering
+   rule (controller → service → repository) stays.
+3. **PostgreSQL stays, schema unchanged.** `server/db/schema.ts` uses the constraint names of the
+   original `schema.sql`; a `pg_dump` diff showed the two produce the same tables. The baseline
+   migration is the original DDL with `IF NOT EXISTS`, so it also runs on the existing hosted
+   database. PostgreSQL-only improvements (partial unique index instead of `active_slot_id`,
+   an exclusion constraint against overlapping slots, `TIMESTAMPTZ`) are deferred to later migrations.
+4. **`node-postgres`, not Neon's HTTP driver.** Booking needs an interactive transaction to hold
+   `SELECT ... FOR UPDATE`.
+5. **Double-booking is still prevented by the database.** `UNIQUE (active_slot_id)` plus the row
+   lock; the service translates SQLSTATE `23505` to "Court is already booked."
+6. **Versioned migrations instead of drop-and-recreate.** Data survives restarts; `db:seed` loads
+   demo data only into an empty database; `db:reset` is local only.
+7. **H2 is gone; tests run on real PostgreSQL.** One engine in tests and production, so
+   PostgreSQL-only SQL is allowed from now on.
+8. **Redis cache dropped.** `GET /api/slots` reads PostgreSQL directly. Re-add a cache only if
+   the query measures slow.
+9. **Timers became cron routes.** The outbox poller and the reminder agent are
+   `/api/cron/*` routes protected by `CRON_SECRET`. The immediate send uses Next.js `after()`.
+10. **State that was in JVM memory moved to PostgreSQL where correctness needs it.** Chat memory is
+    the new `ai_messages` table; the one-message-at-a-time chat lock is a PostgreSQL advisory lock.
+    Metrics counters, the mock receiver's seen keys and the policy embeddings stay in memory per
+    instance (marked `shortcut:` in the code).
+11. **Wall-clock times stay strings.** `TIMESTAMP` values are never turned into `Date` objects, and
+    "now" is read from the database clock, so server and database cannot disagree about the time.
+12. **Vercel AI SDK replaces Spring AI**, still calling Gemini directly with `GEMINI_API_KEY`.
+13. **Login tokens are compatible.** Same HS256 claims and secret handling, so a token issued by
+    the Spring Boot version verifies in the TypeScript version when `JWT_SECRET` is the same.

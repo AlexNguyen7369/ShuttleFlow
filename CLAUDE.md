@@ -1,85 +1,86 @@
 # ShuttleFlow
 
-Badminton court and coach booking system (CMPE 172 project). Requirements: `docs/CMPE 172 Milestone 1.pdf` (local only, not in git); distilled in `docs/decisions.md` and `docs/schema-notes.md`.
+Badminton court and coach booking system (started as a CMPE 172 project in Java/Spring Boot; ported to TypeScript after the course). Design history: `docs/decisions.md` and `docs/schema-notes.md`.
 
 ## Stack
 
-- Java 17, Spring Boot 3.5.16 (`spring-boot-starter-web`, `spring-boot-starter-jdbc`), Maven
-- SQL via `JdbcTemplate` — no ORM
-- PostgreSQL at runtime (`application.properties`); in-memory H2 (PostgreSQL mode) for tests only. One `schema.sql` serves both, so keep SQL standard/portable
-- Frontend: Next.js 16 (App Router, JavaScript) in `frontend/` (`npm run dev` on :5173); calls `/api/*`, which it rewrites to the API on :8080
-- Auth: signed JWT (HS256, nimbus-jose-jwt) in an `HttpOnly`, `SameSite=Lax` cookie `SF_AUTH`; no HTTP session. Services take the caller (`UserSession`), never the token
+- One Next.js 16 app (App Router) in `frontend/`: pages in `app/`, the API as Route Handlers in `app/api/`, the TypeScript backend in `server/`
+- PostgreSQL (Neon when hosted) through Drizzle on `node-postgres`. Migrations are SQL files in `frontend/drizzle/`
+- Tests: Vitest against a real PostgreSQL database. No in-memory database
+- Auth: signed JWT (HS256, `jose`) in an `HttpOnly`, `SameSite=Lax` cookie `SF_AUTH`; no session. Services take the caller (`UserSession | null`), never the token
+- AI: Vercel AI SDK with Gemini (`GEMINI_API_KEY`). `server/ai/models.ts` is the only file that names the provider
+- This Next.js version has breaking changes: read `frontend/AGENTS.md` and the docs it points to before writing Next.js code. The AI SDK is also newer than most examples: check `frontend/node_modules/ai/docs/`
 
 ## Hard rules
 
-- **No ORM.** No JPA/Hibernate/Spring Data repositories (Spring Data Redis is only the `GET /slots` cache client). Raw SQL through `JdbcTemplate` only.
-- **Layering is strict:** `controller` → `service` → `repository` → DB. Controllers hold no logic; only repositories touch SQL; controllers return DTOs, never rows/entities.
-- **Double-booking is prevented by the database:** `UNIQUE (active_slot_id)` on `appointments` stays (it equals `slot_id` while `BOOKED`, `NULL` once `CANCELLED`, so history and rebooking work). Booking also locks the slot with `SELECT ... FOR UPDATE`. The service layer catches the constraint violation and returns "Court is already booked." Never replace it with a check-then-insert in Java.
+- **Layering is strict:** route handler (`app/api/**/route.ts`) → `server/service` → `server/repository` → DB. Route handlers hold no logic: parse the request, call one service function, return JSON. Only repositories build queries. Handlers return plain DTO objects, never raw rows with internal columns.
+- **Every route handler is wrapped in `route()`** (`server/http.ts`), which reads the caller and maps errors to `{"error": "..."}`. Business failures are thrown as `ApiError` (`server/errors.ts`).
+- **Double-booking is prevented by the database:** `UNIQUE (active_slot_id)` on `appointments` stays (it equals `slot_id` while `BOOKED`, `NULL` once `CANCELLED`, so history and rebooking work). Booking also locks the slot with `SELECT ... FOR UPDATE` inside a transaction. The service translates the unique violation (SQLSTATE `23505`) to "Court is already booked." Never replace it with a check-then-insert in TypeScript.
+- **Keep `node-postgres`.** Do not switch to Neon's HTTP driver: it cannot hold an interactive transaction, which silently removes the row lock.
+- **Schema changes go through a migration:** edit `server/db/schema.ts`, run `npm run db:generate`, commit the SQL. Never edit a migration that has been applied. Keep the spec tables (`users`, `providers`, `services`, `availability_slots`, `appointments`) and their constraints; don't rename them.
+- **Times are wall-clock strings.** `TIMESTAMP` columns use `mode: "string"`; never convert them to `Date`. Get "now" from `dbNow()` (`server/time.ts`), not `new Date()`.
 - **Pagination uses SQL `LIMIT` + `OFFSET`, 10 per page.**
-- Keep the schema aligned with the spec tables (`users`, `providers`, `services`, `availability_slots`, `appointments`) and their constraints; don't rename them.
 - Roles are `CUSTOMER` and `PROVIDER` in the DB.
-- Use parameterized queries (`?`) — never concatenate user input into SQL.
-- Never store or log plaintext passwords; seed hashes are placeholders only.
-- Don't commit `data/`, `target/`, `context.md`, `definitions.md`, `video_script.md` (already gitignored).
+- Queries go through Drizzle's builder or the `sql` template tag, which parameterize values. Never use `sql.raw` with user input.
+- Never store or log plaintext passwords, tokens, or message bodies. Log ids only.
+- State that must be correct across requests lives in PostgreSQL, not in module variables: serverless instances do not share memory. In-memory shortcuts are marked `shortcut:` in the code.
+- Don't commit `data/`, `context.md`, `definitions.md`, `video_script.md`, `.env*` except `.env.example` (already gitignored).
 
-## Package layout
+## Layout
 
-This is a single repository: the Maven project, the docs and the Claude workflow files all live at the repo root. Run Maven and start Claude Code from the repo root.
+Run commands from `frontend/`. Start Claude Code from the repo root.
 
 ```
 CLAUDE.md, current_progress.md          project rules and progress log
 .claude/                                agents/ (reviewer, test-writer) and skills/add-endpoint
 docs/                                   decisions.md, schema-notes.md, features/
-pom.xml
-src/main/java/com/shuttleflow/
-├── ShuttleflowApplication.java         entry point
-├── controller/                         @RestController — HTTP in, DTO out (Home, Slot, Auth, Appointment, Provider, Health, Metrics, MockNotification, Ai) + ApiExceptionHandler
-├── service/                            @Service — business rules, RBAC, transactions (Home, Slot, Auth, Appointment, Provider, Notification outbox + Gateway, Health, Metrics) + exceptions
-├── repository/                         @Repository — JdbcTemplate + RowMapper (Slot, User, Appointment, Provider, Notification, Health)
-├── dto/                                immutable request/response types
-├── ai/                                 M4: BookingTools (agent tools), ChatAgentService, ReminderAgent, KnowledgeService (RAG)
-├── auth/                               JwtService + JwtAuthFilter (login token), UserSession (caller identity), SessionAuth (401/403 guards)
-└── config/                             PasswordConfig (BCrypt), CorsConfig, CacheConfig (Redis slot cache), DatabaseInitializer
-src/main/resources/
-├── application.properties              datasource + sql.init + Gemini (api-key only)
-├── schema.sql                          DDL, drops and recreates tables on every boot
-├── seed.sql                            sample data
-└── knowledge/shuttleflow-policies.md   RAG knowledge source
-src/test/java/com/shuttleflow/          tests mirroring the main package
-frontend/                               Next.js app: app/ pages, lib/api.js, next.config.mjs (/api rewrite)
+frontend/
+├── app/                                pages (home, login, browse, bookings, provider, assistant)
+├── app/api/                            Route Handlers: auth, slots, appointments, provider, ai, cron, health, metrics, mock-notifications
+├── server/
+│   ├── http.ts, errors.ts, time.ts     route() wrapper, ApiError, wall-clock time helpers
+│   ├── auth/                           jwt.ts (token + cookie), session.ts (UserSession, 401/403 guards)
+│   ├── service/                        business rules, RBAC, transactions: auth, slots, appointments, providers, notifications (+ gateway, mock), conversations, metrics, health
+│   ├── repository/                     Drizzle queries: users, slots, appointments, providers, notifications, conversations
+│   ├── db/                             schema.ts, client.ts (pool, Executor type), setup.ts (migrate/seed/reset)
+│   ├── ai/                             booking-tools, chat-agent, reminder-agent, knowledge (RAG), models
+│   └── knowledge/shuttleflow-policies.md   RAG knowledge source
+├── drizzle/                            migrations + seed.sql
+├── tests/                              Vitest suites mirroring server/ and app/api/
+├── scripts/db.ts                       db:migrate / db:seed / db:reset
+└── vercel.json                         build command and cron schedules
 ```
 
 ## Build and test
 
-Run from the repo root:
+From `frontend/`:
 
 ```bash
-mvn spring-boot:run        # start on http://localhost:8080 (needs local PostgreSQL db "shuttleflow")
-mvn clean package          # build the jar into target/
-mvn test                   # run tests (src/test/java/com/shuttleflow/)
+npm run dev            # http://localhost:5173 (needs local PostgreSQL db "shuttleflow")
+npm test               # Vitest on real PostgreSQL (db "shuttleflow_ts_test", or TEST_DATABASE_URL)
+npm run typecheck      # tsc --noEmit
+npm run build          # production build
+npm run db:reset       # local only: drop, migrate, seed
+npm run db:generate    # new migration from schema.ts changes
 ```
 
-Requires JDK 17+, Maven 3.9+ and PostgreSQL (tests need no server; set `SHUTTLEFLOW_PG_TEST_URL` to also run the PostgreSQL race test). Smoke check: `curl localhost:8080/` and `curl localhost:8080/slots`.
+Requires Node.js 20.9+ and PostgreSQL. Tests rebuild their database on every file, so never point `TEST_DATABASE_URL` at data you want to keep. Smoke check: `curl localhost:5173/api/health` and `curl localhost:5173/api/slots`.
 
-`schema.sql` and `seed.sql` reload on every startup (`spring.sql.init.mode=always`), so local data resets on restart. Hosted (Render) runs with `SQL_INIT_MODE=never` and `DB_INIT_IF_EMPTY=true`, so `DatabaseInitializer` seeds only an empty database.
-
-Deployment: Next.js on Vercel (Root Directory `frontend`, `API_URL` = the API URL), the API on Render from `render.yaml` + `Dockerfile`, PostgreSQL on Neon. See README "Deploy".
+Deployment: Vercel (Root Directory `frontend`) with PostgreSQL on Neon. `vercel.json` runs `db:migrate` and `db:seed` (empty database only) before each build. See README "Deploy".
 
 ## Conventions
 
-- Package root `com.shuttleflow`; one class per file; classes named by role (`XxxController`, `XxxService`, `XxxRepository`, `XxxDto`).
-- DTOs: immutable — final fields, constructor + getters, no setters, no Lombok.
-- Constructor injection; no field `@Autowired`.
-- SQL lives as constants in the repository class; map rows with `RowMapper`.
+- TypeScript, strict. Modules export functions; no classes for services or repositories.
+- Repository functions take the executor first (`db` or an open transaction `tx`), so a service decides what runs in one transaction.
+- DTOs are plain object types with camelCase fields (`slotId`, `providerName`, `startTime`); prices are numbers, times are `YYYY-MM-DDTHH:MM:SS` strings.
 - Database naming: `snake_case` tables/columns, `<table>_id` primary keys, statuses as uppercase strings guarded by `CHECK`.
-- JSON fields are camelCase (`slotId`, `providerName`, `startTime`).
 - Enforce data rules in the schema (constraints) as well as in code.
-- Add tests under `src/test/java/com/shuttleflow/` mirroring the main package.
+- Tests go under `frontend/tests/`, call Route Handlers through `call()` in `tests/helpers.ts`, and mock Gemini with `tests/ai/mock-models.ts`. Tests never call the real model.
 
 ## Commits (one per small feature)
 
-- Commit after every small, self-contained addition. One checklist item (e.g. one item in a milestone checklist; milestone folders are local only) is one commit. Don't batch several items into one commit.
-- Each commit includes the feature's tests, and `mvn test` must pass first. Tick the matching checklist box in the same commit.
+- Commit after every small, self-contained addition. One checklist item is one commit. Don't batch several items into one commit.
+- Each commit includes the feature's tests, and `npm test` and `npm run typecheck` must pass first.
 - Standing permission: commit each finished item without asking. Pushing still needs the user's go-ahead.
 
 ## Progress tracking (required after every commit or push)

@@ -1,5 +1,5 @@
-// Every call goes to /api/..., which next.config.mjs forwards to the Spring Boot API. The browser
-// sends the HttpOnly login cookie automatically; page code never sees the token.
+// Every call goes to /api/..., served by this app's Route Handlers (app/api). The browser sends
+// the HttpOnly login cookie automatically; page code never sees the token.
 export const SIGNED_OUT_EVENT = "shuttleflow:signed-out";
 
 export async function request(path, options = {}) {
