@@ -130,7 +130,7 @@ export default function Provider() {
           </div>
           <div className="card">
             <h3>Reminder agent</h3>
-            <p className="muted small">Runs every 15 minutes; run it now to remind customers whose appointments start within 24 hours.</p>
+            <p className="muted small">Runs on a schedule; run it now to remind customers whose appointments start within about a day.</p>
             <button onClick={runReminders}>Run reminders now</button>
             <p className="muted" role="status">{reminders}</p>
           </div>
