@@ -82,8 +82,9 @@
 79. 2026-12-31 — Alex Nguyen — Started the move from Spring Boot to a TypeScript backend inside the Next.js app (branch ts-migration): added the Drizzle schema matching the existing tables exactly, an idempotent baseline migration plus an ai_messages chat-memory table, the seed and db:migrate/seed/reset scripts, and Vitest schema tests on real PostgreSQL.
 80. 2026-12-31 — Alex Nguyen — Ported login to TypeScript: HS256 JWT in the HttpOnly SF_AUTH cookie (jose; same claims and secret handling as the Java tokens), BCrypt check with bcryptjs, the 401/403 caller guards, a route wrapper that maps errors to {error} responses, and POST /api/auth/login, /provider/login, /logout and GET /session with 15 tests.
 81. 2026-12-31 — Alex Nguyen — Ported the public read endpoints to TypeScript: GET /api (home), GET /api/slots (session type, provider, service and date filters; LIMIT/OFFSET pages of 10) and GET /api/health, with wall-clock times kept as strings and compared on the database clock; 8 tests.
+82. 2026-12-31 — Alex Nguyen — Ported booking to TypeScript: POST/GET /api/appointments and DELETE /api/appointments/{id} run in READ COMMITTED Drizzle transactions with SELECT ... FOR UPDATE, translate the UNIQUE (active_slot_id) violation to 409 'Court is already booked.', and write the outbox row in the same transaction; 13 tests, including 12 simultaneous bookings of one slot on real PostgreSQL where exactly one wins.
 
 ## What's next
-**Port booking to TypeScript: POST/GET /api/appointments and DELETE /api/appointments/{id} in READ COMMITTED transactions with SELECT ... FOR UPDATE and the UNIQUE (active_slot_id) backstop, writing the outbox row in the same transaction, with a concurrent-booking race test.**
+**Port notification delivery to TypeScript: the gateway (timeouts, bounded retry with backoff, no retry on 4xx), the after-response send, the mock receiver at POST /api/mock-notifications, a cron route replacing the 30-second poller, and GET /api/metrics.**
 
-**Why this is next:** double-booking prevention is the core guarantee of the system, so the port is not trustworthy until this path is proven on real PostgreSQL; the provider and assistant features both call it.
+**Why this is next:** bookings now leave PENDING outbox rows that nothing sends; delivery completes the booking flow and the reminder agent queues through the same outbox.

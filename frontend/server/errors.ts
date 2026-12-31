@@ -15,3 +15,6 @@ export const conflict = (message: string) => new ApiError(409, message);
 export const bookingConflict = () => new ApiError(409, "Court is already booked.");
 export const aiUnavailable = () =>
   new ApiError(503, "The AI assistant is unavailable right now. Please try again later.");
+
+export const isBookingConflict = (error: unknown) =>
+  error instanceof ApiError && error.message === "Court is already booked.";
