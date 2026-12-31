@@ -98,8 +98,9 @@
 95. 2026-12-31 — Alex Nguyen — Made the dashboard's milestone evidence durable: documentation evidence is located by section heading instead of line numbers, and files removed from the repo are read from the last commit that had them.
 96. 2026-12-31 — Alex Nguyen — Made the app correct on a once-a-day cron (the Vercel Hobby limit, confirmed in Vercel's docs): the outbox poller also runs after every booking or cancellation send, and the reminder agent looks 26 hours ahead; 110 tests.
 97. 2026-12-31 — Alex Nguyen — Pushed ts-migration to GitHub: CI passed (typecheck, 110 tests on PostgreSQL 16, build); the Vercel preview build for the branch failed and its log could not be read from this session.
+98. 2026-12-31 — Alex Nguyen — Launched the TypeScript version on Vercel and Neon: preview database branch for branch builds, production variables set, hosted demo data reseeded, ts-migration merged into main, live site verified (health, login, booking, conflict, notification, metrics, Gemini answer); then rotated the Neon production password so the old Render service can no longer reach the database.
 
 ## What's next
-**Read the failed Vercel preview build log for ts-migration and fix its cause (most likely no DATABASE_URL in the Preview environment, which the build needs for db:migrate), then set the production variables and merge.**
+**Delete the old Render services (shuttleflow-api, shuttleflow-cache) and remove the unused API_URL variable on Vercel.**
 
-**Why this is next:** the same build command runs on production, so merging before the preview build passes would break the live site.
+**Why this is next:** the Render service is locked out of the database but still exists and still tries to deploy main; removing it finishes the cutover.
