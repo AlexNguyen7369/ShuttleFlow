@@ -1,13 +1,17 @@
-import type { Executor } from "../db/client";
+import { after } from "next/server";
+import { db, type Executor } from "../db/client";
 import type { AppointmentDto } from "../repository/appointments";
 import * as outbox from "../repository/notifications";
-import { formatLocal } from "../time";
+import { addSeconds, dbNow, formatLocal } from "../time";
+import { count } from "./metrics";
+import { send } from "./notification-gateway";
 
 // Transactional outbox for booking notifications.
 //
 // enqueue() runs inside the booking/cancel transaction: the outbox row commits with the booking or
 // rolls back with it, so a notification can never announce a rolled-back booking and a crash right
-// after commit cannot lose one.
+// after commit cannot lose one. The send happens only after commit and after the HTTP response,
+// so the network call never holds the slot lock or delays the booking response.
 
 export const BOOKING_CONFIRMED = "BOOKING_CONFIRMED";
 export const BOOKING_CANCELLED = "BOOKING_CANCELLED";
@@ -31,4 +35,59 @@ export function enqueue(tx: Executor, type: string, recipient: string, appointme
     message: `Your ${appointment.serviceName} at ${appointment.providerName} on ${when(appointment.startTime)}`
       + (confirmed ? " is booked." : " was cancelled."),
   });
+}
+
+const MAX_ROUNDS = 5;
+const STALE_AFTER_SECONDS = 60;
+const POLL_BATCH = 50;
+
+const background = new Set<Promise<void>>();
+
+/**
+ * Fast path: sends one outbox row once the current response has been sent. Call it only after the
+ * transaction that wrote the row has committed. A failure here is not an error for the caller:
+ * the row stays PENDING and the poller picks it up.
+ */
+export function sendSoon(notificationId: number) {
+  const task = () => dispatch(notificationId).catch((error) =>
+    console.error(`Notification dispatch failed id=${notificationId}: ${(error as Error).name}`));
+  try {
+    after(task); // keeps a serverless function alive until the send finishes
+  } catch {
+    // Outside a request (tests, scripts) there is no response to wait for: start now.
+    const running = task().finally(() => background.delete(running));
+    background.add(running);
+  }
+}
+
+/** Resolves when every send started outside a request has finished (used by tests). */
+export async function settled() {
+  while (background.size > 0) await Promise.all(background);
+}
+
+/**
+ * Backstop for the fast path, run on a schedule (see app/api/cron/notifications). Only rows older
+ * than STALE_AFTER_SECONDS are picked up, so it does not race a fast-path send in flight.
+ */
+export async function sendDue(): Promise<number> {
+  const due = await outbox.findDue(db, addSeconds(await dbNow(db), -STALE_AFTER_SECONDS).replace("T", " "), POLL_BATCH);
+  for (const notificationId of due) await dispatch(notificationId);
+  return due.length;
+}
+
+/** One delivery round for a PENDING row; a row another sender already finished is skipped. */
+export async function dispatch(notificationId: number) {
+  const row = await outbox.findPending(db, notificationId);
+  if (!row) return;
+  const now = (await dbNow(db)).replace("T", " ");
+  const result = await send({
+    recipient: row.recipient, type: row.type, message: row.message,
+    idempotencyKey: row.idempotencyKey, appointmentId: row.appointmentId,
+  });
+  const updated = result === "SENT" ? await outbox.finish(db, notificationId, "SENT", now)
+    : result === "PERMANENT" ? await outbox.finish(db, notificationId, "FAILED", now)
+    : await outbox.recordFailedRound(db, notificationId, now, MAX_ROUNDS);
+  // A racing sender (fast path vs poller) already finished this row; don't count it twice.
+  if (updated !== 1) return;
+  count(result === "SENT" ? "notificationsSent" : "notificationFailures");
 }

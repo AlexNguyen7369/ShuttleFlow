@@ -83,8 +83,9 @@
 80. 2026-12-31 — Alex Nguyen — Ported login to TypeScript: HS256 JWT in the HttpOnly SF_AUTH cookie (jose; same claims and secret handling as the Java tokens), BCrypt check with bcryptjs, the 401/403 caller guards, a route wrapper that maps errors to {error} responses, and POST /api/auth/login, /provider/login, /logout and GET /session with 15 tests.
 81. 2026-12-31 — Alex Nguyen — Ported the public read endpoints to TypeScript: GET /api (home), GET /api/slots (session type, provider, service and date filters; LIMIT/OFFSET pages of 10) and GET /api/health, with wall-clock times kept as strings and compared on the database clock; 8 tests.
 82. 2026-12-31 — Alex Nguyen — Ported booking to TypeScript: POST/GET /api/appointments and DELETE /api/appointments/{id} run in READ COMMITTED Drizzle transactions with SELECT ... FOR UPDATE, translate the UNIQUE (active_slot_id) violation to 409 'Court is already booked.', and write the outbox row in the same transaction; 13 tests, including 12 simultaneous bookings of one slot on real PostgreSQL where exactly one wins.
+83. 2026-12-31 — Alex Nguyen — Ported notification delivery to TypeScript: the gateway (3 s timeout, 3 attempts with doubling backoff, no retry on 4xx), the send after the response via Next.js after(), dead-lettering after 5 rounds, the mock receiver at POST /api/mock-notifications, a secret-protected cron route replacing the 30-second poller, and GET /api/metrics; 13 tests.
 
 ## What's next
-**Port notification delivery to TypeScript: the gateway (timeouts, bounded retry with backoff, no retry on 4xx), the after-response send, the mock receiver at POST /api/mock-notifications, a cron route replacing the 30-second poller, and GET /api/metrics.**
+**Port the provider endpoints to TypeScript: POST /api/provider/slots, DELETE /api/provider/slots/{id}, GET /api/provider/services and GET /api/provider/appointments, with tests.**
 
-**Why this is next:** bookings now leave PENDING outbox rows that nothing sends; delivery completes the booking flow and the reminder agent queues through the same outbox.
+**Why this is next:** they are the last plain REST endpoints still served by Spring Boot; once they move, only the AI features remain before the Java service can be removed.

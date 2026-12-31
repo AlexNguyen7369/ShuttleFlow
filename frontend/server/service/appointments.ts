@@ -45,6 +45,7 @@ export async function book(request: BookingRequest, caller: Caller) {
     }, { isolationLevel: "read committed" });
 
     count("bookingsCreated");
+    notifications.sendSoon(result.notificationId);
     console.info(`Booking created appointmentId=${result.booked.appointmentId} slotId=${slotId} userId=${user.userId}`);
     return result.booked;
   } catch (error) {
@@ -87,5 +88,6 @@ export async function cancel(appointmentId: number, caller: Caller) {
     return { slotId: appointment.slotId, notificationId };
   }, { isolationLevel: "read committed" });
 
+  notifications.sendSoon(result.notificationId);
   console.info(`Booking cancelled appointmentId=${appointmentId} slotId=${result.slotId} userId=${user.userId}`);
 }

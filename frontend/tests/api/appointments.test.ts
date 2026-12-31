@@ -34,7 +34,7 @@ describe("POST /api/appointments", () => {
     expect(await slotStatus(1)).toBe("BOOKED");
     const [row] = await db.select().from(notifications);
     expect(row).toMatchObject({
-      appointmentId: 2, idempotencyKey: "BOOKED:2", type: "BOOKING_CONFIRMED", recipient: ALEX.email, status: "PENDING",
+      appointmentId: 2, idempotencyKey: "BOOKED:2", type: "BOOKING_CONFIRMED", recipient: ALEX.email,
     });
     expect(row.message).toMatch(/^Your Singles Court Rental at Court 3 on \w{3} \w{3} \d{1,2}, 9:00 AM is booked\.$/);
   });
