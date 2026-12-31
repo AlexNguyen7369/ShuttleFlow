@@ -86,8 +86,9 @@
 83. 2026-12-31 — Alex Nguyen — Ported notification delivery to TypeScript: the gateway (3 s timeout, 3 attempts with doubling backoff, no retry on 4xx), the send after the response via Next.js after(), dead-lettering after 5 rounds, the mock receiver at POST /api/mock-notifications, a secret-protected cron route replacing the 30-second poller, and GET /api/metrics; 13 tests.
 84. 2026-12-31 — Alex Nguyen — Ported the provider endpoints to TypeScript: POST /api/provider/slots (ownership check, future-time validation, 409 on the UNIQUE provider/start key), DELETE /api/provider/slots/{id} (row lock; cancelled history kept), GET /api/provider/services and GET /api/provider/appointments; 9 tests.
 85. 2026-12-31 — Alex Nguyen — Ported the policy question answering (RAG) to TypeScript with the Vercel AI SDK and Gemini: one embedded document per policy section, top-3 cosine retrieval, a grounded answer with its sources at POST /api/ai/ask, and the lookupPolicy tool; 9 tests using offline mock models.
+86. 2026-12-31 — Alex Nguyen — Ported the booking assistant to TypeScript with the Vercel AI SDK: propose/confirm tools that call the services as the logged-in user, turn counter and pending action in ai_conversations, chat memory in ai_messages, a PostgreSQL advisory lock allowing one message at a time per user, and POST /api/ai/chat; 18 tests driven by a scripted mock model.
 
 ## What's next
-**Port the booking assistant to TypeScript: conversation state and chat memory in the database, the propose/confirm booking tools, and POST /api/ai/chat, with tests that drive the tools through a scripted mock model.**
+**Port the reminder agent to TypeScript: find booked appointments starting within 24 hours, have the model write the reminder, self-check it against the database record with a template fallback, queue it through the outbox, and expose POST /api/ai/reminders/run plus a cron route.**
 
-**Why this is next:** the assistant is the largest piece still on Spring AI and it reuses the policy lookup that was just ported; only the reminder agent remains after it.
+**Why this is next:** it is the last feature still running only in Spring Boot; once it is ported the frontend can stop forwarding /api to the Java service and that service can be removed.
