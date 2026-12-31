@@ -34,7 +34,9 @@ async function run(body: () => Promise<string>): Promise<string> {
     return await body();
   } catch (error) {
     if (error instanceof ApiError) return `Error: ${error.message}`;
-    throw error;
+    // Anything else (e.g. a database error) may carry SQL or parameters: log its name, tell the model nothing more.
+    console.error(`Assistant tool failed: ${(error as Error).name}`);
+    return "Error: the request could not be completed. Ask the user to try again.";
   }
 }
 

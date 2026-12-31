@@ -58,6 +58,23 @@ describe("gateway", () => {
     expect(await send(request)).toBe("PERMANENT");
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  it("treats an auth wall or a redirect as retryable, never as sent or permanent", async () => {
+    for (const status of [401, 403, 429, 302]) {
+      respond(status);
+      expect([status, await send(request)]).toEqual([status, "RETRYABLE"]);
+    }
+  });
+
+  it("targets the production domain on Vercel production, not the protected deployment URL", async () => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("VERCEL_URL", "shuttleflow-abc123.vercel.app");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "shuttleflow.example.com");
+    const fetchMock = respond(202);
+    await send(request);
+    expect((fetchMock.mock.calls[0] as unknown as [string])[0]).toBe("https://shuttleflow.example.com/api/mock-notifications");
+    vi.unstubAllEnvs();
+  });
 });
 
 describe("outbox delivery", () => {
@@ -136,6 +153,8 @@ describe("routes", () => {
     expect((await call(mock, "POST", "/api/mock-notifications", { body })).status).toBe(200);
     const bad = await call(mock, "POST", "/api/mock-notifications", { body: { ...body, message: " " } });
     expect([bad.status, bad.json]).toEqual([400, { error: "recipient, type, message and idempotencyKey are required." }]);
+    const forged = await call(mock, "POST", "/api/mock-notifications", { body: { ...body, idempotencyKey: "x\nINFO fake log line" } });
+    expect([forged.status, forged.json]).toEqual([400, { error: "idempotencyKey is invalid." }]);
   });
 
   it("metrics count bookings, conflicts and sends, and read pending rows from the database", async () => {

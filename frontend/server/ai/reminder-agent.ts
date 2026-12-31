@@ -15,6 +15,10 @@ import { chatModel } from "./models";
 const WINDOW_HOURS = 24;
 const BATCH_LIMIT = 50;
 const MAX_MESSAGE_LENGTH = 500;
+/** Per reminder; a slow or rate-limited model falls back to the template instead of stalling the run. */
+const MODEL_TIMEOUT_MS = 8_000;
+/** Stop starting new reminders before the route's 60 s limit; the next run picks up the rest. */
+const RUN_BUDGET_MS = 40_000;
 
 const REMINDER_PROMPT = `Write a short, friendly reminder (at most 2 sentences, under 300 characters) for a badminton
 appointment. Use the customer's first name, and include the provider name and the start time
@@ -37,7 +41,12 @@ export async function run() {
   const due = await findDueForReminder(db, now.replace("T", " "), addHours(now, WINDOW_HOURS).replace("T", " "), BATCH_LIMIT);
   let queued = 0;
   let fallbacks = 0;
+  const startedAt = performance.now();
   for (const reminder of due) {
+    if (performance.now() - startedAt > RUN_BUDGET_MS) {
+      console.warn("Reminder run stopped at its time budget; the next run continues");
+      break;
+    }
     const written = await write(reminder);
     const message = written ?? reminderTemplate(reminder.serviceName, reminder.providerName, reminder.startTime);
     try {
@@ -88,6 +97,8 @@ async function write(reminder: DueReminder): Promise<string | null> {
     const { text } = await generateText({
       model: chatModel(),
       instructions: REMINDER_PROMPT,
+      maxRetries: 0,
+      abortSignal: AbortSignal.timeout(MODEL_TIMEOUT_MS),
       prompt: `Customer first name: ${reminder.customerName.split(" ")[0]}\nService: ${reminder.serviceName}`
         + `\nProvider: ${reminder.providerName}\nStart time: ${when(reminder.startTime)}`,
     });

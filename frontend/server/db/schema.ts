@@ -123,6 +123,8 @@ export const aiConversations = pgTable("ai_conversations", {
   pendingKind: varchar("pending_kind", { length: 10 }),
   pendingTargetId: bigint("pending_target_id", { mode: "number" }),
   pendingTurn: integer("pending_turn"),
+  // Set while a chat message is being answered; a crashed request frees itself when it passes.
+  busyUntil: time("busy_until"),
 }, (t) => [
   foreignKey({ name: "ai_conversations_user_id_fkey", columns: [t.userId], foreignColumns: [users.userId] }),
   check("ai_conversations_turn_check", sql`${t.turn} >= 0`),

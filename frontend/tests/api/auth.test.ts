@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { NextRequest } from "next/server";
 import { beforeAll, describe, expect, it } from "vitest";
 import { POST as login } from "@/app/api/auth/login/route";
 import { POST as logout } from "@/app/api/auth/logout/route";
@@ -48,6 +49,15 @@ describe("POST /api/auth/login", () => {
     const garbage = await call(login, "POST", "/api/auth/login", { rawBody: "{not json" });
     expect([missing.status, long.status, typed.status, garbage.status]).toEqual([400, 400, 400, 400]);
     expect(garbage.json).toEqual({ error: "Malformed request." });
+  });
+
+  it("415 for a body a cross-site HTML form could send (login CSRF)", async () => {
+    const request = new NextRequest("http://localhost/api/auth/login", {
+      method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(alex),
+    });
+    const response = await login(request, { params: Promise.resolve({}) });
+    expect(response.status).toBe(415);
+    expect(response.headers.get("set-cookie")).toBeNull();
   });
 
   it("starts a fresh assistant conversation", async () => {

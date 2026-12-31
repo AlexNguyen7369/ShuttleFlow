@@ -21,10 +21,12 @@ export async function create(request: AvailabilityRequest, caller: Caller) {
   if (serviceProvider == null) throw notFound("Service not found.");
   if (serviceProvider !== user.providerId) throw forbidden();
   try {
-    const slotId = await providers.createSlot(db, { providerId: user.providerId, serviceId, startTime, endTime });
-    const created = await slots.findDtoById(db, slotId);
-    if (!created) throw new Error("Created slot could not be read.");
-    return created;
+    return await db.transaction(async (tx) => {
+      const slotId = await providers.createSlot(tx, { providerId: user.providerId, serviceId, startTime, endTime });
+      const created = await slots.findDtoById(tx, slotId);
+      if (!created) throw new Error("Created slot could not be read.");
+      return created;
+    });
   } catch (error) {
     if (isUniqueViolation(error)) throw conflict("A slot already exists for this provider and start time.");
     throw error;

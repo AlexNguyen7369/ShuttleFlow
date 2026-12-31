@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { COOKIE_NAME, verify } from "./auth/jwt";
 import type { Caller } from "./auth/session";
 import { pgCode } from "./db/client";
-import { ApiError, invalidValue, malformedRequest } from "./errors";
+import { ApiError, invalidValue, malformedRequest, unsupportedMediaType } from "./errors";
 
 type Context<P> = { request: NextRequest; caller: Caller; params: P };
 
@@ -33,8 +33,13 @@ export function route<P = Record<string, never>>(handler: (context: Context<P>) 
   };
 }
 
-/** The JSON object in the request body; anything else is a 400. */
+/**
+ * The JSON object in the request body; anything else is a 400. The Content-Type must be JSON: a
+ * cross-site HTML form cannot send that type, so another site cannot submit this endpoint (for
+ * example to sign a visitor in to an attacker's account).
+ */
 export async function readBody(request: Request): Promise<Record<string, unknown>> {
+  if (!/^application\/json\b/i.test(request.headers.get("content-type") ?? "")) throw unsupportedMediaType();
   const body: unknown = await request.json().catch(() => null);
   if (body === null || typeof body !== "object" || Array.isArray(body)) throw malformedRequest();
   return body as Record<string, unknown>;

@@ -271,11 +271,18 @@ and "no ORM" decisions above.
 9. **Timers became cron routes.** The outbox poller and the reminder agent are
    `/api/cron/*` routes protected by `CRON_SECRET`. The immediate send uses Next.js `after()`.
 10. **State that was in JVM memory moved to PostgreSQL where correctness needs it.** Chat memory is
-    the new `ai_messages` table; the one-message-at-a-time chat lock is a PostgreSQL advisory lock.
+    the new `ai_messages` table; the one-message-at-a-time chat lock is a `busy_until` column on `ai_conversations`
+    (migration 0001), claimed with one `UPDATE` and expiring by itself. An advisory lock was tried
+    first and rejected: it held a pooled connection during the model call and could exhaust the pool.
     Metrics counters, the mock receiver's seen keys and the policy embeddings stay in memory per
     instance (marked `shortcut:` in the code).
 11. **Wall-clock times stay strings.** `TIMESTAMP` values are never turned into `Date` objects, and
     "now" is read from the database clock, so server and database cannot disagree about the time.
 12. **Vercel AI SDK replaces Spring AI**, still calling Gemini directly with `GEMINI_API_KEY`.
-13. **Login tokens are compatible.** Same HS256 claims and secret handling, so a token issued by
+13. **JSON bodies only.** `readBody` answers `415` unless the request is `application/json`, so a
+    cross-site form cannot post to login (login CSRF).
+14. **Notification target on Vercel.** Production posts to the production domain, not the
+    per-deployment URL (which Deployment Protection can block). `401`/`403`/`429` and redirects are
+    retryable, so an access problem never dead-letters a notification or counts as sent.
+15. **Login tokens are compatible.** Same HS256 claims and secret handling, so a token issued by
     the Spring Boot version verifies in the TypeScript version when `JWT_SECRET` is the same.

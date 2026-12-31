@@ -115,6 +115,13 @@ Browser ──► Vercel (Next.js pages + /api Route Handlers) ──► Neon (P
    `* * * * *` and `*/15 * * * *`) to match the old 30-second and 15-minute timers. The provider's
    **Run reminders now** button works on any plan.
 
+   With the daily schedule: a booking made after the reminder run that starts before the next run
+   gets no reminder, and a notification whose first send failed is retried a day later (dead-lettered
+   after 5 days). Each run handles at most 50 rows.
+4. **Preview deployments.** The build migrates whatever `DATABASE_URL` it sees. Scope the production
+   `DATABASE_URL` to the Production environment and give Preview its own database (a Neon branch),
+   or a branch push will migrate production.
+
 **Serverless caveats.** `GET /api/metrics` counters and the mock notification receiver are kept in
 memory per server instance, so they reset and are not shared between instances.
 
@@ -146,7 +153,8 @@ All API routes are under `/api`.
 | `GET /api/cron/notifications`, `/api/cron/reminders` | Vercel Cron (`CRON_SECRET`) | `200` run summary | `401` |
 
 Every error from a handler is `{"error": "..."}` with no stack trace, SQL, or credential detail
-(`server/http.ts`).
+(`server/http.ts`). Request bodies must be `Content-Type: application/json` (`415` otherwise), which
+also stops another site's HTML form from submitting them.
 
 ```bash
 curl http://localhost:5173/api
@@ -246,7 +254,7 @@ See `docs/features/09-booking-notifications.md` (with the failure scenario).
   confirm only runs for a proposal made just before the user's latest message,
   and an older proposal expires. The turn counter and pending action live in
   `ai_conversations`, the conversation's messages in `ai_messages`; a
-  PostgreSQL advisory lock allows one message at a time per user (`409` otherwise).
+  `busy_until` claim on the user's row allows one message at a time per user (`409` otherwise).
 - **Reminder agent** (autonomous). On a schedule it finds booked appointments
   starting within 24 hours without a reminder, has Gemini write one, and queues
   it in the outbox (`REMINDER:<id>`), which sends it to the notification
@@ -278,7 +286,7 @@ origin, so the JWT cookie is first-party and no CORS is needed.
 ```bash
 createdb shuttleflow_ts_test   # once; or point TEST_DATABASE_URL at another empty database
 cd frontend
-npm test                       # 100 tests on real PostgreSQL; no Gemini key needed
+npm test                       # 104 tests on real PostgreSQL; no Gemini key needed
 npm run typecheck
 npm run build                  # Next.js production build
 ```

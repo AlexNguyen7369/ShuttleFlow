@@ -16,8 +16,12 @@ export const script: Step[] = [];
 /** Every prompt the chat model received, newest last. */
 export const prompts: unknown[] = [];
 
+/** Set above 0 to make each model call take that long, so requests overlap. */
+export const timing = { delayMs: 0 };
+
 const generate = (async (options: { prompt: unknown }) => {
   prompts.push(options.prompt);
+  if (timing.delayMs) await new Promise((resolve) => setTimeout(resolve, timing.delayMs));
   const step = script.shift() ?? "OK";
   if (step instanceof Error) throw step;
   if (typeof step === "string") {

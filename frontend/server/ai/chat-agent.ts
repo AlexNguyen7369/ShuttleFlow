@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { generateText, isStepCount } from "ai";
 import { requireCustomer, type Caller, type UserSession } from "../auth/session";
 import { db } from "../db/client";
@@ -17,6 +18,9 @@ const MAX_MESSAGE_LENGTH = 1000;
 const MEMORY_WINDOW = 20;
 /** Upper bound on model calls per message, so a confused model cannot loop on tools forever. */
 const MAX_STEPS = 8;
+/** The model call is cut off before the route's 60 s limit; the claim outlives it by a margin. */
+const MODEL_TIMEOUT_MS = 50_000;
+const CLAIM_SECONDS = 90;
 
 export const SYSTEM_PROMPT = `You are the ShuttleFlow booking assistant for a badminton facility with courts and coaches.
 You act for the logged-in customer and can only use the provided tools.
@@ -50,16 +54,17 @@ export async function chat(message: string | null, caller: Caller) {
     throw invalidRequest(`message must be at most ${MAX_MESSAGE_LENGTH} characters.`);
   }
   // One message at a time per user: otherwise a second message could confirm a proposal made by a
-  // reply the user has not seen yet. The lock is a PostgreSQL advisory lock, so it holds across
-  // server instances and is released when this transaction ends, even if the instance dies.
-  // shortcut: the lock keeps one pooled connection for the length of the model call; switch to a
-  // busy-until column on ai_conversations if many users chat at once.
-  return db.transaction(async (lock) => {
-    if (!(await memory.tryLockChat(lock, user.userId))) {
-      throw conflict("The assistant is still answering your previous message. Try again in a moment.");
-    }
-    return answer(message, user);
-  });
+  // reply the user has not seen yet. The claim is a column on the user's ai_conversations row, so
+  // it holds across server instances.
+  await memory.insertIfMissing(db, user.userId, randomUUID());
+  if (!(await memory.tryClaimChat(db, user.userId, CLAIM_SECONDS))) {
+    throw conflict("The assistant is still answering your previous message. Try again in a moment.");
+  }
+  try {
+    return await answer(message, user);
+  } finally {
+    await memory.releaseChat(db, user.userId);
+  }
 }
 
 async function answer(message: string, user: UserSession) {
@@ -75,6 +80,7 @@ async function answer(message: string, user: UserSession) {
       messages: [...history, { role: "user", content: message }],
       tools: modelTools(user, turn.turn),
       stopWhen: isStepCount(MAX_STEPS),
+      abortSignal: AbortSignal.timeout(MODEL_TIMEOUT_MS),
     });
     reply = result.text;
   } catch (error) {

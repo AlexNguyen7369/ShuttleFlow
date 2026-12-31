@@ -1,16 +1,16 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as chatRoute } from "@/app/api/ai/chat/route";
 import { bookingTools } from "@/server/ai/booking-tools";
 import { db } from "@/server/db/client";
 import { aiConversations, aiMessages, appointments, availabilitySlots } from "@/server/db/schema";
 import { reset } from "@/server/db/setup";
-import { tryLockChat } from "@/server/repository/conversations";
+import { tryClaimChat } from "@/server/repository/conversations";
 import { book } from "@/server/service/appointments";
 import * as conversations from "@/server/service/conversations";
 import { addDays, dbNow } from "@/server/time";
 import { ALEX, call, COURT, JAMIE } from "../helpers";
-import { prompts, script } from "./mock-models";
+import { prompts, script, timing } from "./mock-models";
 
 vi.mock("@/server/ai/models", () => import("./mock-models"));
 
@@ -161,21 +161,33 @@ describe("POST /api/ai/chat", () => {
     expect(prompts).toHaveLength(8);
   });
 
-  it("409 while the user's previous message is still being answered", async () => {
-    await db.transaction(async (other) => {
-      expect(await tryLockChat(other, ALEX.userId)).toBe(true);
-      const busy = await say("hello?");
-      expect([busy.status, busy.json]).toEqual([409, { error: "The assistant is still answering your previous message. Try again in a moment." }]);
-      expect((await say("hello?", JAMIE)).status).toBe(200); // another user is not blocked
-    });
-    expect((await say("hello?")).status).toBe(200);
+  it("409 while the user's previous message is still being answered; a stale claim expires", async () => {
+    await say("hi"); // creates the conversation row
+    expect(await tryClaimChat(db, ALEX.userId, 90)).toBe(true);
+    const busy = await say("hello?");
+    expect([busy.status, busy.json]).toEqual([409, { error: "The assistant is still answering your previous message. Try again in a moment." }]);
+    expect((await say("hello?", JAMIE)).status).toBe(200); // another user is not blocked
+    await db.update(aiConversations).set({ busyUntil: sql`LOCALTIMESTAMP - INTERVAL '1 second'` });
+    expect((await say("hello?")).status).toBe(200); // a crashed request's claim has run out
+  });
+
+  it("answers only one of several simultaneous messages, and frees the claim afterwards", async () => {
+    await say("hi");
+    timing.delayMs = 200; // a slow model, so the three requests overlap
+    const statuses = (await Promise.all([say("a"), say("b"), say("c")])).map((r) => r.status).sort();
+    timing.delayMs = 0;
+    expect(statuses).toEqual([200, 409, 409]);
+    expect((await say("again")).status).toBe(200);
+    script.push(new Error("boom"));
+    await say("fails");
+    expect((await say("after a failure")).status).toBe(200);
   });
 
   it("503 when the model fails, and the failed turn is still counted", async () => {
     script.push(new Error("quota exceeded for key AIza-secret"));
     const response = await say("hi");
     expect([response.status, response.json]).toEqual([503, { error: "The AI assistant is unavailable right now. Please try again later." }]);
-    expect((await db.select().from(aiConversations).where(eq(aiConversations.userId, ALEX.userId)))[0].turn).toBe(1);
+    expect((await db.select().from(aiConversations).where(eq(aiConversations.userId, ALEX.userId)))[0]).toMatchObject({ turn: 1, busyUntil: null });
     expect(await db.$count(aiMessages)).toBe(0);
   });
 

@@ -41,9 +41,11 @@ export function issue(user: UserSession): Promise<string> {
 
 /** The identity in a valid, unexpired HS256 token; null for anything else. */
 export async function verify(token: string): Promise<UserSession | null> {
+  // Outside the try: a missing or short secret is a configuration error to report, not a bad token.
+  const key = secret();
   try {
     // Accept only the algorithm we sign with, so a forged "none" or other alg is rejected.
-    const { payload } = await jwtVerify(token, secret(), { algorithms: ["HS256"], requiredClaims: ["exp", "sub"] });
+    const { payload } = await jwtVerify(token, key, { algorithms: ["HS256"], requiredClaims: ["exp", "sub"] });
     const userId = Number(payload.sub);
     const { email, name, role, providerId } = payload;
     if (!Number.isSafeInteger(userId) || typeof email !== "string" || typeof name !== "string"

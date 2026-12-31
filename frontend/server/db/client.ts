@@ -10,7 +10,13 @@ const globalForDb = globalThis as unknown as { shuttleflowPool?: Pool };
 const pool = globalForDb.shuttleflowPool ??= new Pool({
   connectionString: process.env.DATABASE_URL ?? "postgresql://localhost:5432/shuttleflow",
   max: Number(process.env.DB_POOL_SIZE ?? 5),
+  // Fail a request instead of hanging it forever when every connection is busy.
+  connectionTimeoutMillis: 10_000,
 });
+// The database closing an idle connection must not crash the process: pg emits it as an "error" event.
+if (pool.listenerCount("error") === 0) {
+  pool.on("error", (error) => console.error("Idle database connection error:", error.name));
+}
 
 export const db = drizzle(pool, { schema });
 

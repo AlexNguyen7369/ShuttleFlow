@@ -1,4 +1,4 @@
-import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import type { Executor } from "../db/client";
 import { aiConversations, aiMessages } from "../db/schema";
 
@@ -13,7 +13,7 @@ export async function insertIfMissing(db: Executor, userId: number, conversation
 /** New memory id, turn 0, nothing pending, and the old conversation's messages deleted. */
 export async function reset(db: Executor, userId: number, conversationId: string) {
   await db.update(aiConversations)
-    .set({ conversationId, turn: 0, pendingKind: null, pendingTargetId: null, pendingTurn: null })
+    .set({ conversationId, turn: 0, pendingKind: null, pendingTargetId: null, pendingTurn: null, busyUntil: null })
     .where(eq(aiConversations.userId, userId));
   await db.delete(aiMessages).where(eq(aiMessages.userId, userId));
 }
@@ -68,12 +68,21 @@ export async function appendMessages(db: Executor, userId: number, conversationI
   await db.insert(aiMessages).values(messages.map((message) => ({ userId, conversationId, ...message })));
 }
 
-/** Takes a per-user lock held until the surrounding transaction ends; false when someone else holds it. */
-export async function tryLockChat(tx: Executor, userId: number): Promise<boolean> {
-  const { rows } = await tx.execute<{ locked: boolean }>(
-    sql`SELECT pg_try_advisory_xact_lock(${CHAT_LOCK_NAMESPACE}, ${userId}::int) AS locked`);
-  return rows[0].locked;
+/**
+ * Claims the user's conversation for one chat message. One atomic UPDATE, so exactly one of two
+ * racing requests wins, on any number of server instances, without holding a connection.
+ * The claim expires by itself after `seconds`, so a crashed request cannot block the user forever.
+ */
+export async function tryClaimChat(db: Executor, userId: number, seconds: number): Promise<boolean> {
+  const result = await db.update(aiConversations)
+    .set({ busyUntil: sql`LOCALTIMESTAMP + ${seconds} * INTERVAL '1 second'` })
+    .where(and(
+      eq(aiConversations.userId, userId),
+      or(isNull(aiConversations.busyUntil), lt(aiConversations.busyUntil, sql`LOCALTIMESTAMP`)),
+    ));
+  return result.rowCount === 1;
 }
 
-// Any fixed number: it only separates these advisory locks from other uses of pg_advisory_lock.
-const CHAT_LOCK_NAMESPACE = 7201;
+export async function releaseChat(db: Executor, userId: number) {
+  await db.update(aiConversations).set({ busyUntil: null }).where(eq(aiConversations.userId, userId));
+}
