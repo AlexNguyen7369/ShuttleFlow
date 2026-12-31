@@ -15,6 +15,13 @@
       "when": 1798745724426,
       "tag": "0001_chat_busy_until",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798745948054,
+      "tag": "0002_booked_requires_active_slot",
+      "breakpoints": true
     }
   ]
 }

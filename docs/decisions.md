@@ -286,3 +286,7 @@ and "no ORM" decisions above.
     retryable, so an access problem never dead-letters a notification or counts as sent.
 15. **Login tokens are compatible.** Same HS256 claims and secret handling, so a token issued by
     the Spring Boot version verifies in the TypeScript version when `JWT_SECRET` is the same.
+16. **`BOOKED` requires `active_slot_id` (migration 0002).** The original CHECK compared
+    `active_slot_id = slot_id`; with a NULL that is "unknown", which a CHECK accepts, so a `BOOKED`
+    row with NULL bypassed the UNIQUE backstop. The CHECK now adds `IS NOT NULL`. The application
+    never wrote such a row; the migration fails if one exists, which is the right moment to find out.

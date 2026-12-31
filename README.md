@@ -286,7 +286,7 @@ origin, so the JWT cookie is first-party and no CORS is needed.
 ```bash
 createdb shuttleflow_ts_test   # once; or point TEST_DATABASE_URL at another empty database
 cd frontend
-npm test                       # 104 tests on real PostgreSQL; no Gemini key needed
+npm test                       # 105 tests on real PostgreSQL; no Gemini key needed
 npm run typecheck
 npm run build                  # Next.js production build
 ```

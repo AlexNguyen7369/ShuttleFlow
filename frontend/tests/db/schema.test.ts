@@ -43,6 +43,11 @@ describe("constraints the booking rules depend on", () => {
     await expect(broken).rejects.toSatisfy((e) => pgCode(e) === "23514");
   });
 
+  it("rejects a BOOKED row with no active_slot_id, which would bypass the UNIQUE key", async () => {
+    const hidden = db.insert(appointments).values({ slotId: 8, userId: 4, status: "BOOKED", activeSlotId: null });
+    await expect(hidden).rejects.toSatisfy((e) => pgCode(e) === "23514");
+  });
+
   it("rejects an unknown role and a slot that ends before it starts", async () => {
     const badRole = db.insert(users).values({ email: "x@y.z", passwordHash: "h", fullName: "X", role: "ADMIN" });
     await expect(badRole).rejects.toSatisfy((e) => pgCode(e) === "23514");

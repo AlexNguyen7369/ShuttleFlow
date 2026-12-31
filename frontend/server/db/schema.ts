@@ -84,7 +84,9 @@ export const appointments = pgTable("appointments", {
   foreignKey({ name: "appointments_user_id_fkey", columns: [t.userId], foreignColumns: [users.userId] }),
   unique("appointments_one_active_booking").on(t.activeSlotId),
   check("appointments_status_check", sql`${t.status} IN ('BOOKED', 'CANCELLED')`),
-  check("appointments_active_slot_matches", sql`(${t.status} = 'BOOKED' AND ${t.activeSlotId} = ${t.slotId})
+  // IS NOT NULL is spelled out: a NULL comparison is "unknown", and a CHECK accepts unknown, which
+  // would let a BOOKED row with no active_slot_id slip past the UNIQUE key.
+  check("appointments_active_slot_matches", sql`(${t.status} = 'BOOKED' AND ${t.activeSlotId} IS NOT NULL AND ${t.activeSlotId} = ${t.slotId})
         OR (${t.status} = 'CANCELLED' AND ${t.activeSlotId} IS NULL)`),
 ]);
 

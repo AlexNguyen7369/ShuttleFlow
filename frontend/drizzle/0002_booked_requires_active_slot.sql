@@ -1,0 +1,3 @@
+ALTER TABLE "appointments" DROP CONSTRAINT "appointments_active_slot_matches";--> statement-breakpoint
+ALTER TABLE "appointments" ADD CONSTRAINT "appointments_active_slot_matches" CHECK (("appointments"."status" = 'BOOKED' AND "appointments"."active_slot_id" IS NOT NULL AND "appointments"."active_slot_id" = "appointments"."slot_id")
+        OR ("appointments"."status" = 'CANCELLED' AND "appointments"."active_slot_id" IS NULL));
