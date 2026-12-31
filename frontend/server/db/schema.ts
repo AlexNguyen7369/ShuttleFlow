@@ -63,6 +63,8 @@ export const availabilitySlots = pgTable("availability_slots", {
     name: "availability_slots_service_id_fkey", columns: [t.serviceId], foreignColumns: [services.serviceId],
   }),
   unique("availability_slots_provider_id_start_time_key").on(t.providerId, t.startTime),
+  // Also in the database but not expressible here: EXCLUDE constraint availability_slots_no_overlap
+  // (migration 0004), which rejects overlapping slots for one provider.
   check("availability_slots_status_check", sql`${t.status} IN ('OPEN', 'BOOKED', 'CANCELLED')`),
   check("availability_slots_check", sql`${t.endTime} > ${t.startTime}`),
 ]);

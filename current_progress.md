@@ -94,6 +94,7 @@
 91. 2026-12-31 — Alex Nguyen — Cleaned up after the migration: set the Turbopack root so the build no longer warns about two lockfiles, added a catch-all route so unknown /api paths return a JSON 404, made the dashboard read removed Spring Boot evidence from the last commit that had it, and updated the feature specs to the /api paths and TypeScript names; confirmed the migrations apply to a database the Spring Boot version created; 106 tests.
 92. 2026-12-31 — Alex Nguyen — Made every API route answer an unserved HTTP method with a JSON 405 instead of an empty response; 107 tests.
 93. 2026-12-31 — Alex Nguyen — Moved the /api/metrics counters from per-instance memory to a metrics_counters table (migration 0003) so all serverless instances share them; 107 tests.
+94. 2026-12-31 — Alex Nguyen — Blocked overlapping slots for one provider with a database exclusion constraint (migration 0004), translated to a 409; back-to-back slots and cancelled slots are unaffected; test written first and seen failing; 109 tests.
 
 ## What's next
 **Deploy the TypeScript version: set DATABASE_URL (Production scope only), JWT_SECRET, JWT_COOKIE_SECURE, GEMINI_API_KEY and CRON_SECRET on the Vercel project, remove API_URL, merge ts-migration into main, confirm /api/health on the live site, then delete the Render service.**

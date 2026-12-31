@@ -1,5 +1,5 @@
 import { requireProvider, type Caller } from "../auth/session";
-import { db, isUniqueViolation } from "../db/client";
+import { db, isExclusionViolation, isUniqueViolation } from "../db/client";
 import { conflict, forbidden, invalidRequest, notFound } from "../errors";
 import * as appointments from "../repository/appointments";
 import * as providers from "../repository/providers";
@@ -29,6 +29,7 @@ export async function create(request: AvailabilityRequest, caller: Caller) {
     });
   } catch (error) {
     if (isUniqueViolation(error)) throw conflict("A slot already exists for this provider and start time.");
+    if (isExclusionViolation(error)) throw conflict("This slot overlaps another of your slots.");
     throw error;
   }
 }

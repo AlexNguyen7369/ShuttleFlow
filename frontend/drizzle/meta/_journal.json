@@ -29,6 +29,13 @@
       "when": 1798746476193,
       "tag": "0003_metrics_counters",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798746508379,
+      "tag": "0004_no_overlapping_slots",
+      "breakpoints": true
     }
   ]
 }

@@ -42,6 +42,25 @@ describe("POST /api/provider/slots", () => {
     expect([again.status, again.json]).toEqual([409, { error: "A slot already exists for this provider and start time." }]);
   });
 
+  it("409 for a slot that overlaps another of the provider's slots; back-to-back and other providers are fine", async () => {
+    await create({ serviceId: 1, startTime: `${day}T14:00:00`, endTime: `${day}T15:00:00` });
+    const overlap = await create({ serviceId: 2, startTime: `${day}T14:30:00`, endTime: `${day}T15:30:00` });
+    expect([overlap.status, overlap.json]).toEqual([409, { error: "This slot overlaps another of your slots." }]);
+    const inside = await create({ serviceId: 1, startTime: `${day}T13:00:00`, endTime: `${day}T16:00:00` });
+    expect(inside.status).toBe(409);
+    expect((await create({ serviceId: 1, startTime: `${day}T15:00:00`, endTime: `${day}T16:00:00` })).status).toBe(201);
+    expect((await create({ serviceId: 3, startTime: `${day}T14:30:00`, endTime: `${day}T15:30:00` }, COACH)).status).toBe(201);
+  });
+
+  it("a removed (CANCELLED) slot does not block a new overlapping one", async () => {
+    const first = await create({ serviceId: 1, startTime: `${day}T14:00:00`, endTime: `${day}T15:00:00` });
+    const booked = await book({ slotId: first.json.slotId }, ALEX);
+    await cancel(booked.appointmentId, ALEX);
+    expect((await remove(String(first.json.slotId))).status).toBe(204);
+    expect((await slot(first.json.slotId)).status).toBe("CANCELLED");
+    expect((await create({ serviceId: 1, startTime: `${day}T14:30:00`, endTime: `${day}T15:30:00` })).status).toBe(201);
+  });
+
   it("rejects another provider's service, an unknown service, customers and anonymous callers", async () => {
     const body = { serviceId: 3, startTime: `${day}T14:00:00`, endTime: `${day}T15:00:00` };
     expect((await create(body)).status).toBe(403); // service 3 is Coach Kim's

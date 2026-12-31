@@ -291,3 +291,8 @@ and "no ORM" decisions above.
     `active_slot_id = slot_id`; with a NULL that is "unknown", which a CHECK accepts, so a `BOOKED`
     row with NULL bypassed the UNIQUE backstop. The CHECK now adds `IS NOT NULL`. The application
     never wrote such a row; the migration fails if one exists, which is the right moment to find out.
+17. **No overlapping slots per provider (migration 0004).** `availability_slots_no_overlap` is an
+    `EXCLUDE` constraint on `(provider_id, tsrange(start_time, end_time))`, ignoring `CANCELLED`
+    slots; back-to-back slots are allowed. Like the booking guard it is enforced by the database,
+    not by a check-then-insert. The service translates SQLSTATE `23P01` to `409`. It needs the
+    `btree_gist` extension. Drizzle cannot express `EXCLUDE`, so the migration is hand-written.

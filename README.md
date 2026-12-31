@@ -288,7 +288,7 @@ origin, so the JWT cookie is first-party and no CORS is needed.
 ```bash
 createdb shuttleflow_ts_test   # once; or point TEST_DATABASE_URL at another empty database
 cd frontend
-npm test                       # 107 tests on real PostgreSQL; no Gemini key needed
+npm test                       # 109 tests on real PostgreSQL; no Gemini key needed
 npm run typecheck
 npm run build                  # Next.js production build
 ```
@@ -303,7 +303,7 @@ Each test file rebuilds the test database from the migrations and seed, so never
 | `tests/api/auth.test.ts` | Login equivalence for unknown email / wrong password, HttpOnly JWT cookie, provider login, session, logout, `400`s |
 | `tests/api/slots.test.ts` | Filters, ordering, `LIMIT/OFFSET` paging, future-only, `400`s, home and health |
 | `tests/api/appointments.test.ts` | Book/list/cancel with every status code and DB effect; rollback; **12 simultaneous bookings of one slot: exactly one wins**; the UNIQUE backstop |
-| `tests/api/provider.test.ts` | Publish/remove slots, ownership, duplicate start time `409`, history kept, provider lists |
+| `tests/api/provider.test.ts` | Publish/remove slots, ownership, duplicate start time and overlapping slot `409`, history kept, provider lists |
 | `tests/service/notifications.test.ts` | Gateway retry rules, send after commit, nothing sent on rollback, dead-letter, poller, cron secret, mock receiver, metrics |
 | `tests/ai/chat.test.ts` | Agent tools without a model (same-turn confirm refused, stale proposal expires, one confirm per proposal, other user's appointment refused); `/api/ai/chat` with a scripted model: two-message booking, memory, step limit, per-user lock, `503` |
 | `tests/ai/knowledge.test.ts` | Policy sections, retrieval ranking with offline embeddings, grounded `/api/ai/ask`, `503` without leaking details |

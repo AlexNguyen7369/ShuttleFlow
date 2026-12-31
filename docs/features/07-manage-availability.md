@@ -15,6 +15,7 @@ Supporting endpoint: `GET /api/provider/services` → 200 with the provider's ow
 - `endTime` not after `startTime` → 400
 - `startTime` in the past → 400
 - Provider already has a slot with that start time (`UNIQUE (provider_id, start_time)`) → 409
+- New slot overlaps another non-cancelled slot of the same provider (`EXCLUDE` constraint `availability_slots_no_overlap`) → 409; back-to-back slots are allowed
 - `serviceId` belongs to a different provider → 403
 - `serviceId` doesn't exist → 404
 - Not logged in → 401; CUSTOMER → 403

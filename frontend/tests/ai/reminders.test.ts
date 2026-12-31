@@ -84,8 +84,9 @@ describe("reminder run", () => {
   });
 
   it("skips cancelled appointments and ones outside the next 24 hours", async () => {
+    // 8 days ahead: past every seeded slot, so it cannot overlap one whatever the time of day.
     await db.insert(availabilitySlots).values([
-      { providerId: 1, serviceId: 1, status: "BOOKED", startTime: sql`LOCALTIMESTAMP + INTERVAL '30 hours'`, endTime: sql`LOCALTIMESTAMP + INTERVAL '31 hours'` },
+      { providerId: 1, serviceId: 1, status: "BOOKED", startTime: sql`LOCALTIMESTAMP + INTERVAL '8 days'`, endTime: sql`LOCALTIMESTAMP + INTERVAL '8 days 1 hour'` },
       { providerId: 1, serviceId: 1, status: "BOOKED", startTime: sql`LOCALTIMESTAMP - INTERVAL '2 hours'`, endTime: sql`LOCALTIMESTAMP - INTERVAL '1 hour'` },
     ]);
     await db.insert(appointments).values([{ slotId: 9, userId: 4, activeSlotId: 9 }, { slotId: 10, userId: 4, activeSlotId: 10 }]);
