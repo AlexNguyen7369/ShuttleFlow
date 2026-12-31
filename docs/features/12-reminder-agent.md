@@ -3,7 +3,7 @@ Trigger: Vercel Cron on `GET /api/cron/reminders` (schedule in `frontend/vercel.
 Status: implemented (2026-11-16)
 
 ## Acceptance criteria
-- Finds `BOOKED` appointments starting within the next 24 hours that have no `APPOINTMENT_REMINDER` notification yet
+- Finds `BOOKED` appointments starting within the next 26 hours (24 in the Spring Boot version; widened so a late daily cron run leaves no gap) that have no `APPOINTMENT_REMINDER` notification yet
 - Gemini writes a short personal reminder (first name, provider, start time)
 - Self-check (bonus): the text must name the appointment's court/coach and state its exact start time (12h or 24h, matched on digit boundaries so 11pm never passes for 1pm) with no placeholders or links; otherwise the template "Reminder: your <service> at <provider> starts <time>." is used
 - LLM error, rate limit (429) or over-long text → template; the run continues with the next appointment and never throws out of the scheduler

@@ -132,6 +132,13 @@ describe("outbox delivery", () => {
     expect((await outboxRow(stale)).status).toBe("SENT");
     expect((await outboxRow(fresh)).status).toBe("PENDING");
   });
+
+  it("a booking's send also retries older rows that are still waiting, without the scheduled poller", async () => {
+    const stale = await queue(sql`CURRENT_TIMESTAMP - INTERVAL '2 minutes'`);
+    await book({ slotId: 2 }, ALEX);
+    await settled();
+    expect((await outboxRow(stale)).status).toBe("SENT");
+  });
 });
 
 describe("routes", () => {

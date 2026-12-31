@@ -296,3 +296,6 @@ and "no ORM" decisions above.
     slots; back-to-back slots are allowed. Like the booking guard it is enforced by the database,
     not by a check-then-insert. The service translates SQLSTATE `23P01` to `409`. It needs the
     `btree_gist` extension. Drizzle cannot express `EXCLUDE`, so the migration is hand-written.
+18. **Built for a daily cron.** Vercel's Hobby plan allows a cron job once a day (hourly or faster
+    needs Pro). So the outbox poller also runs after every booking or cancellation send, and the
+    reminder agent looks 26 hours ahead instead of 24, because a daily run can fire up to an hour late.

@@ -7,12 +7,14 @@ import { enqueueReminder, reminderTemplate } from "../service/notifications";
 import { addHours, dbNow, formatLocal } from "../time";
 import { chatModel } from "./models";
 
-// Agent 2: runs on a schedule, not a prompt. Finds booked appointments starting within 24 hours
+// Agent 2: runs on a schedule, not a prompt. Finds booked appointments starting within about a day
 // that have no reminder yet, has the LLM write a personal reminder, and queues it in the outbox,
 // which sends it to the notification service. LLM problems fall back to a template message.
 // Two overlapping runs are safe: the UNIQUE idempotency key lets only one of them queue each reminder.
 
-const WINDOW_HOURS = 24;
+// 26, not 24: the schedule may be daily and a daily Vercel cron can fire up to an hour late, so two
+// runs can be more than 24 hours apart. The extra two hours keep appointments in that gap covered.
+const WINDOW_HOURS = 26;
 const BATCH_LIMIT = 50;
 const MAX_MESSAGE_LENGTH = 500;
 /** Per reminder; a slow or rate-limited model falls back to the template instead of stalling the run. */

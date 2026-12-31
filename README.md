@@ -115,9 +115,11 @@ Browser ──► Vercel (Next.js pages + /api Route Handlers) ──► Neon (P
    `* * * * *` and `*/15 * * * *`) to match the old 30-second and 15-minute timers. The provider's
    **Run reminders now** button works on any plan.
 
-   With the daily schedule: a booking made after the reminder run that starts before the next run
-   gets no reminder, and a notification whose first send failed is retried a day later (dead-lettered
-   after 5 days). Each run handles at most 50 rows.
+   Vercel's Hobby plan runs a cron job at most once a day; more often needs Pro. The app is built
+   to work with that: every booking or cancellation also retries notifications that are still
+   waiting, and the reminder run looks 26 hours ahead so a late daily run leaves no gap. What a
+   daily schedule still cannot do: remind about a booking made after today's run that starts
+   before tomorrow's (the customer does get the booking confirmation). Each run handles at most 50 rows.
 4. **Preview deployments.** The build migrates whatever `DATABASE_URL` it sees. Scope the production
    `DATABASE_URL` to the Production environment and give Preview its own database (a Neon branch),
    or a branch push will migrate production.
@@ -235,7 +237,8 @@ query cannot hold the lock between the `SELECT` and the `INSERT`.
   (`NOTIFICATION_BASE_URL`; by default this app's own mock receiver).
 - **Fault handling.** Each attempt times out after 3s. The gateway makes
   up to 3 attempts with backoff on timeout, refused connection or 5xx, and
-  never retries a 4xx. The cron poller resends `PENDING` rows older than 60s.
+  never retries a 4xx. The poller resends `PENDING` rows older than 60s; it runs on the
+  cron schedule and after every booking or cancellation.
   A 4xx, or 5 failed rounds, moves the row to `FAILED`. The booking
   response never depends on the notification.
 - **Observability.**
@@ -258,7 +261,7 @@ See `docs/features/09-booking-notifications.md` (with the failure scenario).
   `ai_conversations`, the conversation's messages in `ai_messages`; a
   `busy_until` claim on the user's row allows one message at a time per user (`409` otherwise).
 - **Reminder agent** (autonomous). On a schedule it finds booked appointments
-  starting within 24 hours without a reminder, has Gemini write one, and queues
+  starting within about a day (26 hours) without a reminder, has Gemini write one, and queues
   it in the outbox (`REMINDER:<id>`), which sends it to the notification
   service. A self-check rejects text that names the wrong court/coach or
   time and uses a template instead, as does any LLM error or rate limit.
@@ -288,7 +291,7 @@ origin, so the JWT cookie is first-party and no CORS is needed.
 ```bash
 createdb shuttleflow_ts_test   # once; or point TEST_DATABASE_URL at another empty database
 cd frontend
-npm test                       # 109 tests on real PostgreSQL; no Gemini key needed
+npm test                       # 110 tests on real PostgreSQL; no Gemini key needed
 npm run typecheck
 npm run build                  # Next.js production build
 ```

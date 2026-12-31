@@ -47,9 +47,12 @@ const background = new Set<Promise<void>>();
  * Fast path: sends one outbox row once the current response has been sent. Call it only after the
  * transaction that wrote the row has committed. A failure here is not an error for the caller:
  * the row stays PENDING and the poller picks it up.
+ *
+ * It then also runs the poller once. The scheduled poller may run only once a day (Vercel Hobby),
+ * so with this every booking or cancellation retries the older rows that are still waiting.
  */
 export function sendSoon(notificationId: number) {
-  const task = () => dispatch(notificationId).catch((error) =>
+  const task = () => dispatch(notificationId).then(sendDue).then(() => undefined).catch((error) =>
     console.error(`Notification dispatch failed id=${notificationId}: ${(error as Error).name}`));
   try {
     after(task); // keeps a serverless function alive until the send finishes
