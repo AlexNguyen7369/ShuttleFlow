@@ -80,8 +80,9 @@
 77. 2026-12-06 — Alex Nguyen — Moved the local-only milestone folders (Milestone1–4/, FinalMilestone/) out of the repository folder to the macOS Trash and pushed main with the final README update.
 78. 2026-12-06 — Alex Nguyen — Permanently deleted the trashed milestone folders (Milestone1–4/, FinalMilestone/) after confirming a separate copy of final-report.pdf exists.
 79. 2026-12-31 — Alex Nguyen — Started the move from Spring Boot to a TypeScript backend inside the Next.js app (branch ts-migration): added the Drizzle schema matching the existing tables exactly, an idempotent baseline migration plus an ai_messages chat-memory table, the seed and db:migrate/seed/reset scripts, and Vitest schema tests on real PostgreSQL.
+80. 2026-12-31 — Alex Nguyen — Ported login to TypeScript: HS256 JWT in the HttpOnly SF_AUTH cookie (jose; same claims and secret handling as the Java tokens), BCrypt check with bcryptjs, the 401/403 caller guards, a route wrapper that maps errors to {error} responses, and POST /api/auth/login, /provider/login, /logout and GET /session with 15 tests.
 
 ## What's next
-**Port login to TypeScript: the HS256 JWT cookie (SF_AUTH), the 401/403 caller guards, and the /api/auth routes with their tests.**
+**Port the public read endpoints to TypeScript: GET /api (home), GET /api/slots (filters and LIMIT/OFFSET pagination, 10 per page) and GET /api/health, with tests.**
 
-**Why this is next:** every other endpoint identifies its caller through this token, so bookings, provider routes and the assistant cannot be ported until it exists.
+**Why this is next:** browsing open slots is the first step of every booking, and the booking port reuses the slot repository these endpoints introduce.
