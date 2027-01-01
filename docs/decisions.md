@@ -299,3 +299,28 @@ and "no ORM" decisions above.
 18. **Built for a daily cron.** Vercel's Hobby plan allows a cron job once a day (hourly or faster
     needs Pro). So the outbox poller also runs after every booking or cancellation send, and the
     reminder agent looks 26 hours ahead instead of 24, because a daily run can fire up to an hour late.
+
+## Partner gyms — 2027-01-01
+
+19. **A gym is a new table; a court stays a provider.** `gyms` holds the venue and its information;
+    each reservable court is a `providers` row with `gym_id`. Slots and appointments are untouched,
+    so the booking guards (`UNIQUE (active_slot_id)`, `FOR UPDATE`, the overlap `EXCLUDE`) still
+    apply per court without change. The alternative, courts as a column on slots, would have
+    rewritten the booking path.
+20. **One manager account owns many courts (migration 0005 drops `providers_one_user`).** Ownership
+    checks compare `providers.user_id` with the caller instead of the single `providerId` in the
+    login token. The token still carries one `providerId` (the lowest) so older clients keep working;
+    nothing authorises with it.
+21. **Open play, classes and lessons are information, not bookings.** Open play is paid at the front
+    desk, and classes and lessons are arranged with the gym, so they are text on the gym page
+    (`gyms` columns, `gym_classes`, `gym_coaches`) with the gym's contact details. Only court
+    reservations are transactional.
+22. **Gym policies are shown, not enforced.** Booking deadlines, cancellation notice and extra-player
+    fees differ per gym and are stored as text. ShuttleFlow still lets a customer cancel any time
+    before the start. Enforcing them needs structured policy columns; not built.
+23. **Tests have their own fixture.** `tests/fixture.sql` (one test gym, fixed ids) is loaded through
+    `SEED_FILE`, so the demo seed can change without breaking assertions. One test still loads the
+    real `drizzle/seed.sql` to prove it runs.
+24. **Demo data names real gyms.** The four gyms are real businesses that have not partnered with
+    ShuttleFlow. Every gym page and the seed file say the data is a demo and not affiliated. Coach
+    names are invented because the gyms publish none.

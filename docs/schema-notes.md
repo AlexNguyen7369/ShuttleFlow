@@ -79,6 +79,8 @@ Consequences to keep in mind:
 
 ## Seed data
 
+**Since 2027-01-01** `drizzle/seed.sql` holds the partner-gym demo data (4 gyms, 4 managers, 2 customers, 17 courts, 14 days of slots, 1 booked appointment); see "Partner gyms" below. The original data described in the rest of this paragraph is now the test fixture, `tests/fixture.sql`, plus one test gym.
+
 4 users (2 providers, 2 customers), 2 providers (Court 3, Coach Kim), 3 services (singles rental, doubles rental, private coaching), 7 open slots dated 1–5 days after the boot day (`CAST(CURRENT_DATE AS TIMESTAMP) + INTERVAL ...`), so demo data never goes stale.
 
 ## Not modelled yet
@@ -106,6 +108,20 @@ One row per notification owed, inserted in the same transaction as the booking o
 - `pending_kind` `CHECK IN ('BOOK', 'CANCEL')`, `pending_target_id`, `pending_turn`: the proposed write
   waiting for the user's yes. A `CHECK` keeps all three set or all `NULL`. Confirming claims it with one
   conditional `UPDATE`, so it can be used once.
+
+## Partner gyms (migration 0005, 2027-01-01)
+
+Four tables added; the five spec tables keep their names and constraints.
+
+- `gyms`: `gym_id`, `name` (unique), `area`, `address`, `city`, `zip`, `phone`, `email`, `website`,
+  `total_courts` (nullable, `CHECK > 0`), `courts_approximate`, `open_play_info`,
+  `reservation_policy`, `lesson_info`, `manager_user_id` → `users`. The three text columns are
+  shown to users; no code reads rules from them.
+- `gym_hours`, `gym_classes`, `gym_coaches`: display rows per gym, ordered by `sort_order`, deleted
+  with the gym (`ON DELETE CASCADE`). `gym_coaches.is_demo` marks invented coaches.
+- `providers.gym_id` → `gyms` (nullable). A court is a provider of type `COURT` inside a gym.
+- `providers_one_user` (unique index on `providers.user_id`) is dropped and replaced by a plain
+  index: one manager account owns every court of its gym.
 
 ## Diagrams
 

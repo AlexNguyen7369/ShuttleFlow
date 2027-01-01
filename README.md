@@ -83,12 +83,20 @@ The seeded local test accounts use BCrypt hashes:
 
 | Account | Role | Test password |
 |---|---|---|
-| `court.manager@shuttleflow.com` | PROVIDER | `court-manager-test` |
-| `coach.kim@shuttleflow.com` | PROVIDER | `coach-kim-test` |
+| `manager.fremont@shuttleflow.com` | PROVIDER (gym manager) | `court-manager-test` |
+| `manager.santaclara@shuttleflow.com` | PROVIDER (gym manager) | `court-manager-test` |
+| `manager.burlingame@shuttleflow.com` | PROVIDER (gym manager) | `court-manager-test` |
+| `manager.milpitas@shuttleflow.com` | PROVIDER (gym manager) | `court-manager-test` |
 | `alex@shuttleflow.com` | CUSTOMER | `alex-test` |
 | `jamie@shuttleflow.com` | CUSTOMER | `jamie-test` |
 
 These passwords are for local/test fixtures only, not deployment credentials.
+
+The demo data is four real Bay Area gyms shown as example partners (Bintang Badminton Fremont,
+Santa Clara and Burlingame; Bay Badminton Center Milpitas). ShuttleFlow is not affiliated with
+them. Their details come from their public websites and may be outdated, and the coaches are
+invented. The tests use their own small fixture, `frontend/tests/fixture.sql`. See
+`docs/features/14-partner-gyms.md`.
 
 ### Deploy (Vercel + Neon)
 
@@ -136,6 +144,8 @@ All API routes are under `/api`.
 |---|---|---|---|
 | `GET /api` | anyone | `200` app name + open-slot count | — |
 | `GET /api/slots` | anyone | `200` page of open future slots | `400` |
+| `GET /api/gyms` | signed in | `200` partner gyms with hours and court counts | `401` |
+| `GET /api/gyms/{id}` | signed in | `200` one gym: contact, policies, classes, coaches, reservable courts | `400`, `401`, `404` |
 | `POST /api/auth/login` | anyone | `200` identity; sets the `SF_AUTH` JWT cookie | `400`, `401` |
 | `POST /api/auth/provider/login` | provider | `200` identity + `providerId` | `400`, `401`, `403` |
 | `GET /api/auth/session` | signed in | `200` identity from the JWT cookie | `401` |
@@ -143,7 +153,8 @@ All API routes are under `/api`.
 | `POST /api/appointments` | customer | `201` `BOOKED` appointment | `400`, `401`, `403`, `404`, `409` |
 | `GET /api/appointments?view=upcoming\|history` | customer | `200` caller's appointments | `400`, `401`, `403` |
 | `DELETE /api/appointments/{id}` | owning customer | `204` cancelled, slot reopened | `401`, `403`, `404`, `409` |
-| `GET /api/provider/services` | provider | `200` provider's own services | `401`, `403` |
+| `GET /api/provider/services` | provider | `200` services of every court the account owns | `401`, `403` |
+| `GET /api/provider/slots?page=` | provider | `200` page of the account's open future slots | `400`, `401`, `403` |
 | `POST /api/provider/slots` | provider | `201` new open slot | `400`, `401`, `403`, `404`, `409` |
 | `DELETE /api/provider/slots/{id}` | owning provider | `204` slot removed | `401`, `403`, `404`, `409` |
 | `GET /api/provider/appointments` | provider | `200` bookings on own slots + customer name/email | `401`, `403` |
@@ -162,7 +173,7 @@ returns `404 {"error":"Not Found"}` and an unserved method `405 {"error":"Method
 
 ```bash
 curl http://localhost:5173/api
-# {"appName":"ShuttleFlow","openSlotCount":7}
+# {"appName":"ShuttleFlow","openSlotCount":920}
 
 curl -c jar.txt -H 'Content-Type: application/json' \
      -d '{"email":"alex@shuttleflow.com","password":"alex-test"}' http://localhost:5173/api/auth/login
@@ -178,7 +189,8 @@ per page via SQL `LIMIT` / `OFFSET`.
 | Param | Default | Meaning |
 |---|---|---|
 | `page` | `1` | 1-based page number |
-| `providerId` | — | Only slots for this provider (coach openings) |
+| `gymId` | — | Only slots at this partner gym |
+| `providerId` | — | Only slots for this provider (one court) |
 | `sessionType` | — | `OPEN_PLAY` (court providers) or `COACHING` (coach providers) |
 | `serviceId` | — | Only slots for this service |
 | `date` | — | `yyyy-MM-dd`; only slots starting that day (today or later) |
@@ -272,17 +284,18 @@ See `docs/features/09-booking-notifications.md` (with the failure scenario).
   use the template.
 
 Demo: sign in as `alex@shuttleflow.com`, open **Assistant**, send "Book the
-earliest open court this week", then "yes" to confirm; ask "Can I cancel a
-booking?" in the policy box. Sign in as the court manager and press **Run
+earliest open court at Bay Badminton this week", then "yes" to confirm; ask "Can I cancel a
+booking?" in the policy box. Sign in as a gym manager and press **Run
 reminders now**; `GET /api/metrics` shows `remindersQueued`. Details:
 `docs/features/11-ai-chat-agent.md`, `12-reminder-agent.md`, `13-policy-qa.md`.
 
 ### Browser client
 
-Pages under `frontend/app/`: home, login (customer or provider),
-browse/filter/paginate with a booking confirmation dialog, my bookings
-(upcoming/history) with cancellation, the provider workspace (service picker,
-create/remove availability, booked appointments, run reminders), and the AI
+Pages under `frontend/app/`: home ("Look for available gyms"), login (customer or provider),
+the partner gym list and gym pages (court reservations, open play, group classes, private
+lessons, contact; sign-in required), browse by gym and date with a booking confirmation dialog,
+my bookings (upcoming/history) with cancellation, the gym manager workspace (court and service
+picker, create/remove availability, booked appointments, run reminders), and the AI
 assistant (booking chat and policy questions). They call `/api/...` on the same
 origin, so the JWT cookie is first-party and no CORS is needed.
 

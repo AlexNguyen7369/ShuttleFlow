@@ -21,6 +21,8 @@ Badminton court and coach booking system (started as a CMPE 172 project in Java/
 - **Times are wall-clock strings.** `TIMESTAMP` columns use `mode: "string"`; never convert them to `Date`. Get "now" from `dbNow()` (`server/time.ts`), not `new Date()`.
 - **Pagination uses SQL `LIMIT` + `OFFSET`, 10 per page.**
 - Roles are `CUSTOMER` and `PROVIDER` in the DB.
+- **Gyms:** a partner gym is a `gyms` row; each reservable court is a `providers` row with `gym_id`. One manager account owns all of a gym's courts, so authorise by `providers.user_id`, never by the `providerId` in the token. Open play, classes and lessons are information only.
+- In raw `sql` subqueries write column names out (`gyms.gym_id`): Drizzle renders `${table.column}` without the table name there, which silently binds to the inner table.
 - Queries go through Drizzle's builder or the `sql` template tag, which parameterize values. Never use `sql.raw` with user input.
 - Never store or log plaintext passwords, tokens, or message bodies. Log ids only.
 - State that must be correct across requests lives in PostgreSQL, not in module variables: serverless instances do not share memory. In-memory shortcuts are marked `shortcut:` in the code.
@@ -35,17 +37,17 @@ CLAUDE.md, current_progress.md          project rules and progress log
 .claude/                                agents/ (reviewer, test-writer) and skills/add-endpoint
 docs/                                   decisions.md, schema-notes.md, features/
 frontend/
-├── app/                                pages (home, login, browse, bookings, provider, assistant)
-├── app/api/                            Route Handlers: auth, slots, appointments, provider, ai, cron, health, metrics, mock-notifications
+├── app/                                pages (home, login, gyms, browse, bookings, provider, assistant)
+├── app/api/                            Route Handlers: auth, gyms, slots, appointments, provider, ai, cron, health, metrics, mock-notifications
 ├── server/
 │   ├── http.ts, errors.ts, time.ts     route() wrapper, ApiError, wall-clock time helpers
 │   ├── auth/                           jwt.ts (token + cookie), session.ts (UserSession, 401/403 guards)
-│   ├── service/                        business rules, RBAC, transactions: auth, slots, appointments, providers, notifications (+ gateway, mock), conversations, metrics, health
-│   ├── repository/                     Drizzle queries: users, slots, appointments, providers, notifications, conversations
+│   ├── service/                        business rules, RBAC, transactions: auth, gyms, slots, appointments, providers, notifications (+ gateway, mock), conversations, metrics, health
+│   ├── repository/                     Drizzle queries: users, gyms, slots, appointments, providers, notifications, conversations
 │   ├── db/                             schema.ts, client.ts (pool, Executor type), setup.ts (migrate/seed/reset)
 │   ├── ai/                             booking-tools, chat-agent, reminder-agent, knowledge (RAG), models
 │   └── knowledge/shuttleflow-policies.md   RAG knowledge source
-├── drizzle/                            migrations + seed.sql
+├── drizzle/                            migrations + seed.sql (demo gyms; tests load tests/fixture.sql)
 ├── tests/                              Vitest suites mirroring server/ and app/api/
 ├── scripts/db.ts                       db:migrate / db:seed / db:reset
 └── vercel.json                         build command and cron schedules

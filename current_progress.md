@@ -108,8 +108,9 @@
 105. 2027-01-01 — Alex Nguyen — Replaced the demo seed with four partner gyms (Bintang Fremont, Santa Clara, Burlingame; Bay Badminton Center Milpitas): real hours, prices, policies and class levels from their public sites, invented demo coaches, one manager per gym, 17 reservable courts and 14 days of slots; 118 tests.
 106. 2027-01-01 — Alex Nguyen — Built the partner-gym interface: home page with Look for available gyms and the coverage disclaimer, sign-in-gated gym list and gym detail pages (court reservations, open play, group classes, private lessons, contact), gym filter on Browse, gym names on slots and bookings, a paged multi-court manager workspace, and Gyms in the nav; checked by a browser click-through.
 107. 2027-01-01 — Alex Nguyen — Taught the assistant about partner gyms: listGyms and gymInfo tools, a gym filter and gym names in slot and appointment lines, updated prompts, and the policy knowledge file rewritten for the partner network; checked against the real model locally; 119 tests.
+108. 2027-01-01 — Alex Nguyen — Documented the partner-gym feature: feature spec 14, README accounts, endpoints and pages, decisions 19-24, schema notes and project rules.
 
 ## What's next
-**Document the partner-gym feature: README accounts and endpoints, decisions, schema notes, feature spec 14 and the project rules.**
+**Decide on deploying the partner-gym branch: merge partner-gyms to main, then wipe and reseed the hosted Neon production and preview databases so the live site shows the gyms.**
 
-**Why this is next:** the README still lists the old demo accounts and a single arena, so a new reader cannot sign in or follow the design.
+**Why this is next:** the seed only loads into an empty database, so the live site keeps the old single-arena data until its database is reseeded, and that wipe needs the owner's approval.
