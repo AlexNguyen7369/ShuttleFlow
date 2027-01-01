@@ -142,7 +142,7 @@ All API routes are under `/api`.
 
 | Method & path | Who | Success | Error statuses |
 |---|---|---|---|
-| `GET /api` | anyone | `200` app name + open-slot count | — |
+| `GET /api` | anyone | `200` app name, open-slot count, partner gym count, reservable court count | — |
 | `GET /api/slots` | anyone | `200` page of open future slots | `400` |
 | `GET /api/gyms` | signed in | `200` partner gyms with hours and court counts | `401` |
 | `GET /api/gyms/{id}` | signed in | `200` one gym: contact, policies, classes, coaches, reservable courts | `400`, `401`, `404` |
@@ -293,11 +293,13 @@ reminders now**; `GET /api/metrics` shows `remindersQueued`. Details:
 
 Pages under `frontend/app/`: home (a "Look for available gyms" dropdown; choosing a gym shows its
 court reservations, open play, group classes, private lessons and contact on the same page;
-sign-in required), a page per gym, login, open court slots by gym and date with a booking
+sign-in required; below it, for everyone: live totals, what the app does, how booking works, the
+next open slots, example assistant requests and, when signed out, the demo accounts), a page per gym, login, open court slots by gym and date with a booking
 confirmation dialog,
 my bookings (upcoming/history) with cancellation, the gym manager workspace (court and service
 picker, create/remove availability, booked appointments, run reminders), and the AI
-assistant (booking chat and policy questions). They call `/api/...` on the same
+assistant (booking chat and policy questions). The look follows large consumer sites (Apple's
+store pages first); values and sources are in `docs/features/15-interface-design.md`. They call `/api/...` on the same
 origin, so the JWT cookie is first-party and no CORS is needed.
 
 ## Testing
@@ -333,7 +335,7 @@ service) and the production build on every push and pull request.
 
 ```
 frontend/
-  app/                     pages (home, login, browse, bookings, provider, assistant)
+  app/                     pages (home, login, gyms, browse, bookings, provider, assistant)
   app/api/                 Route Handlers = controllers: parse the request, call a service, return JSON
   server/
     http.ts                route() wrapper: caller from the JWT cookie, errors to {"error"} responses
