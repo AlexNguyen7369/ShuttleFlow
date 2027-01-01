@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
-  bigint, check, foreignKey, integer, numeric, pgTable, text, timestamp, unique, uniqueIndex, varchar,
+  bigint, boolean, check, foreignKey, index, integer, numeric, pgTable, text, timestamp, unique, varchar,
 } from "drizzle-orm/pg-core";
 
 // Constraint names match the ones PostgreSQL gave the original schema.sql, so this file describes
@@ -23,15 +23,74 @@ export const users = pgTable("users", {
   check("users_role_check", sql`${t.role} IN ('CUSTOMER', 'PROVIDER')`),
 ]);
 
+// A partner gym. Courts (providers) belong to a gym; one manager account controls all of them.
+// The text columns are information shown on the gym page, not rules the code enforces.
+export const gyms = pgTable("gyms", {
+  gymId: id("gym_id"),
+  name: varchar("name", { length: 255 }).notNull(),
+  area: varchar("area", { length: 100 }).notNull(),
+  address: varchar("address", { length: 255 }).notNull(),
+  city: varchar("city", { length: 100 }).notNull(),
+  zip: varchar("zip", { length: 10 }).notNull(),
+  phone: varchar("phone", { length: 30 }).notNull(),
+  email: varchar("email", { length: 255 }),
+  website: varchar("website", { length: 255 }),
+  totalCourts: integer("total_courts"),
+  courtsApproximate: boolean("courts_approximate").notNull().default(false),
+  openPlayInfo: text("open_play_info").notNull(),
+  reservationPolicy: text("reservation_policy").notNull(),
+  lessonInfo: text("lesson_info").notNull(),
+  managerUserId: bigint("manager_user_id", { mode: "number" }).references(() => users.userId),
+}, (t) => [
+  unique("gyms_name_key").on(t.name),
+  check("gyms_total_courts_check", sql`${t.totalCourts} IS NULL OR ${t.totalCourts} > 0`),
+]);
+
+const gymRef = () => bigint("gym_id", { mode: "number" }).notNull().references(() => gyms.gymId, { onDelete: "cascade" });
+const sortOrder = () => integer("sort_order").notNull().default(0);
+
+export const gymHours = pgTable("gym_hours", {
+  gymHoursId: id("gym_hours_id"),
+  gymId: gymRef(),
+  days: varchar("days", { length: 50 }).notNull(),
+  hours: varchar("hours", { length: 100 }).notNull(),
+  sortOrder: sortOrder(),
+}, (t) => [index("gym_hours_gym_idx").on(t.gymId)]);
+
+export const gymClasses = pgTable("gym_classes", {
+  gymClassId: id("gym_class_id"),
+  gymId: gymRef(),
+  level: varchar("level", { length: 100 }).notNull(),
+  ages: varchar("ages", { length: 100 }),
+  schedule: text("schedule"),
+  price: varchar("price", { length: 255 }),
+  description: text("description"),
+  sortOrder: sortOrder(),
+}, (t) => [index("gym_classes_gym_idx").on(t.gymId)]);
+
+// Coaches are listed for information only; lessons are arranged with the gym, not booked here.
+export const gymCoaches = pgTable("gym_coaches", {
+  gymCoachId: id("gym_coach_id"),
+  gymId: gymRef(),
+  name: varchar("name", { length: 255 }).notNull(),
+  focus: varchar("focus", { length: 255 }),
+  /** True for invented demo coaches (the gyms publish no coach names). */
+  isDemo: boolean("is_demo").notNull().default(true),
+  sortOrder: sortOrder(),
+}, (t) => [index("gym_coaches_gym_idx").on(t.gymId)]);
+
 export const providers = pgTable("providers", {
   providerId: id("provider_id"),
   userId: ref("user_id"),
   name: varchar("name", { length: 255 }).notNull(),
   type: varchar("type", { length: 20 }).notNull(),
   location: varchar("location", { length: 255 }),
+  gymId: bigint("gym_id", { mode: "number" }).references(() => gyms.gymId),
 }, (t) => [
   foreignKey({ name: "providers_user_id_fkey", columns: [t.userId], foreignColumns: [users.userId] }),
-  uniqueIndex("providers_one_user").on(t.userId),
+  // Not unique: a gym manager's account owns every court of the gym.
+  index("providers_user_idx").on(t.userId),
+  index("providers_gym_idx").on(t.gymId),
   check("providers_type_check", sql`${t.type} IN ('COURT', 'COACH')`),
 ]);
 

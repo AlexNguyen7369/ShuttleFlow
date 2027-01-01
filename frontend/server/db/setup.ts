@@ -13,7 +13,9 @@ export const migrate = () => runMigrations(db, { migrationsFolder: folder });
 export async function seedIfEmpty(): Promise<boolean> {
   const { rows } = await db.execute(sql`SELECT 1 FROM users LIMIT 1`);
   if (rows.length > 0) return false;
-  await db.execute(sql.raw(readFileSync(path.join(folder, "seed.sql"), "utf8")));
+  // SEED_FILE lets the tests load their own small fixture instead of the demo data.
+  const file = process.env.SEED_FILE ?? path.join(folder, "seed.sql");
+  await db.execute(sql.raw(readFileSync(file, "utf8")));
   return true;
 }
 

@@ -101,8 +101,9 @@
 98. 2026-12-31 — Alex Nguyen — Launched the TypeScript version on Vercel and Neon: preview database branch for branch builds, production variables set, hosted demo data reseeded, ts-migration merged into main, live site verified (health, login, booking, conflict, notification, metrics, Gemini answer); then rotated the Neon production password so the old Render service can no longer reach the database.
 99. 2026-12-31 — Alex Nguyen — Clicked through every page in a real browser on the local app (browse, filter, book, cancel, history, policy question, assistant propose and confirm, provider slot create, overlap rejection, remove, reminder run); fixed the provider page text that still said reminders run every 15 minutes.
 100. 2026-12-31 — Alex Nguyen — Removed Next.js dev build output that was committed by mistake under frontend/frontend and ignored .next in every directory.
+101. 2026-12-31 — Alex Nguyen — Added the partner-gym data model (migration 0005): gyms, gym_hours, gym_classes and gym_coaches tables, providers.gym_id, and one account may now own several court providers; the tests load their own fixture (tests/fixture.sql) so the demo seed can change freely; 110 tests.
 
 ## What's next
-**Delete the old Render services (shuttleflow-api, shuttleflow-cache) and remove the unused API_URL variable on Vercel.**
+**Add the gym endpoints: GET /api/gyms and GET /api/gyms/{id} (sign-in required) with repository, service and tests.**
 
-**Why this is next:** the Render service is locked out of the database but still exists and still tries to deploy main; removing it finishes the cutover.
+**Why this is next:** the gym pages, the gym filter on slots and the demo seed all read gyms through this layer.

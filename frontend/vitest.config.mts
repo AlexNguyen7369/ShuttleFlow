@@ -12,6 +12,7 @@ export default defineConfig({
       DB_POOL_SIZE: "12",
       NOTIFICATION_BACKOFF_MS: "1",
       JWT_SECRET: "test-only-secret-that-is-at-least-32-bytes-long",
+      SEED_FILE: "tests/fixture.sql",
     },
   },
 });

@@ -36,6 +36,13 @@
       "when": 1798746508379,
       "tag": "0004_no_overlapping_slots",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798844693123,
+      "tag": "0005_partner_gyms",
+      "breakpoints": true
     }
   ]
 }
