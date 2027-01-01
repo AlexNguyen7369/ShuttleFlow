@@ -7,14 +7,14 @@ import { chatModel, embeddingModel } from "./models";
 
 // RAG over the hand-written policy file. Each "## " section becomes one document, embedded with
 // Gemini and kept in memory. Answers use only the retrieved sections.
-// shortcut: embeddings are rebuilt once per server instance (9 short sections); store them in
+// shortcut: embeddings are rebuilt once per server instance (a dozen short sections); store them in
 // PostgreSQL with pgvector if the knowledge base grows or cold starts get slow.
 
 const POLICY_FILE = path.join(process.cwd(), "server", "knowledge", "shuttleflow-policies.md");
 const TOP_K = 3;
 const MAX_QUESTION_LENGTH = 500;
 
-const ANSWER_PROMPT = `You answer questions about ShuttleFlow Arena using ONLY the policy context provided.
+const ANSWER_PROMPT = `You answer questions about ShuttleFlow and its partner gyms using ONLY the policy context provided.
 If the context does not contain the answer, say you don't know and suggest emailing
 support@shuttleflow.com. Never invent rules, prices or times. Keep the answer short.`;
 

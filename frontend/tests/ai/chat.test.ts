@@ -30,8 +30,21 @@ describe("booking tools (no model)", () => {
     const out = await bookingTools(ALEX, 1).findOpenSlots();
     const lines = out.split("\n");
     expect(lines).toHaveLength(7);
-    expect(lines[0]).toBe(`slotId=1 | Court 3 | Singles Court Rental | ${addDays(today, 1)}T09:00 to 10:00 | $20.00`);
+    expect(lines[0]).toBe(`slotId=1 | ShuttleFlow Arena | Court 3 | Singles Court Rental | ${addDays(today, 1)}T09:00 to 10:00 | $20.00`);
     expect(await bookingTools(ALEX, 1).findOpenSlots(undefined, undefined, "coaching")).not.toContain("Court 3");
+  });
+
+  it("listGyms and gymInfo give the model the gym ids and each gym's own details", async () => {
+    const tools = bookingTools(ALEX, 1);
+    expect(await tools.listGyms()).toBe("gymId=1 | ShuttleFlow Arena | Testville | 1 courts reservable online");
+    const info = await tools.gymInfo(1);
+    expect(info).toContain("phone 555-0100");
+    expect(info).toContain("Hours: Mon-Fri 7:00 AM - 10:00 PM; Sat-Sun 8:00 AM - 8:00 PM");
+    expect(info).toContain("Drop-in is $10, paid at the front desk.");
+    expect(info).toContain("Group classes (enroll with the gym): Beginner");
+    expect(await tools.gymInfo(99)).toBe("Error: Gym not found.");
+    expect((await tools.findOpenSlots(undefined, undefined, undefined, 1)).split("\n")).toHaveLength(7);
+    expect(await tools.findOpenSlots(undefined, undefined, undefined, 2)).toMatch(/^No open slots between/);
   });
 
   it("findOpenSlots explains bad input instead of throwing", async () => {
@@ -44,14 +57,14 @@ describe("booking tools (no model)", () => {
   });
 
   it("listMyAppointments shows only the caller's upcoming bookings", async () => {
-    expect(await bookingTools(ALEX, 1).listMyAppointments()).toMatch(/^appointmentId=1 \| Court 3 \| Singles Court Rental \| .* \| BOOKED$/);
+    expect(await bookingTools(ALEX, 1).listMyAppointments()).toMatch(/^appointmentId=1 \| ShuttleFlow Arena \| Court 3 \| Singles Court Rental \| .* \| BOOKED$/);
     expect(await bookingTools(JAMIE, 1).listMyAppointments()).toBe("You have no upcoming appointments.");
   });
 
   it("books only when a proposal from the previous turn is confirmed", async () => {
     expect(await bookingTools(ALEX, 1).proposeBooking(1)).toContain("proposed but NOT booked");
     expect(await activeBookings(1)).toBe(0);
-    expect(await bookingTools(ALEX, 2).confirmBooking()).toMatch(/^Booked: appointmentId=2 \| Court 3 /);
+    expect(await bookingTools(ALEX, 2).confirmBooking()).toMatch(/^Booked: appointmentId=2 \| ShuttleFlow Arena \| Court 3 /);
     expect(await activeBookings(1)).toBe(1);
   });
 
@@ -136,7 +149,7 @@ describe("POST /api/ai/chat", () => {
     expect(last).toMatch(new RegExp(`Current local date and time: \\w+day ${today} \\d{2}:\\d{2}`));
     expect(last).toContain("hi");
     expect(last).toContain("Hello Alex!");
-    expect(last).toContain("appointmentId=1 | Court 3");
+    expect(last).toContain("appointmentId=1 | ShuttleFlow Arena | Court 3");
     const stored = await db.select().from(aiMessages).orderBy(aiMessages.messageId);
     expect(stored.map((m) => [m.role, m.content])).toEqual([
       ["user", "hi"], ["assistant", "Hello Alex!"], ["user", "what do I have booked?"], ["assistant", "You have one booking."],

@@ -24,9 +24,11 @@ describe("policy file", () => {
 
   it("states the rules the system really enforces", () => {
     const text = sections().map((s) => s.text).join("\n");
-    expect(text).toContain("$20.00");
-    expect(text).toContain("$40.00");
-    expect(text).toContain("7:00 AM to 10:00 PM");
+    expect(text).toContain("$35.00");
+    expect(text).toContain("$33.00");
+    expect(text).toContain("$55.00");
+    expect(text).toContain("Each partner gym sets its own hours");
+    expect(text).toContain("You pay at the gym's front desk");
   });
 });
 
@@ -56,7 +58,7 @@ describe("POST /api/ai/ask", () => {
     expect(response.json.sources[0]).toBe("Hours");
     const sent = JSON.stringify(prompts[0]);
     expect(sent).toContain("using ONLY the policy context");
-    expect(sent).toContain("7:00 AM to 10:00 PM");
+    expect(sent).toContain("Each partner gym sets its own hours");
     expect(sent).toContain("Question: What are the opening hours?");
   });
 
