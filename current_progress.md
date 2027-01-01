@@ -105,8 +105,9 @@
 102. 2027-01-01 — Alex Nguyen — Added the gym endpoints GET /api/gyms and GET /api/gyms/{id} (sign-in required): list with hours and court counts, detail with contact, policies, classes, coaches and reservable courts with prices; 114 tests.
 103. 2027-01-01 — Alex Nguyen — A gym manager account now controls every court it owns: ownership checks use the provider's user instead of one providerId, provider lists cover all courts, and GET /api/provider/slots lists the manager's open slots; fixed the per-gym court count; 117 tests.
 104. 2027-01-01 — Alex Nguyen — Added the gymId filter to GET /api/slots and the gym name to slot and customer appointment DTOs; 117 tests.
+105. 2027-01-01 — Alex Nguyen — Replaced the demo seed with four partner gyms (Bintang Fremont, Santa Clara, Burlingame; Bay Badminton Center Milpitas): real hours, prices, policies and class levels from their public sites, invented demo coaches, one manager per gym, 17 reservable courts and 14 days of slots; 118 tests.
 
 ## What's next
-**Replace the demo seed with the four partner gyms (Bintang Fremont, Santa Clara, Burlingame; Bay Badminton Center Milpitas): hours, policies, classes, demo coaches, manager accounts, reservable courts and two weeks of slots.**
+**Build the gym pages: new home page with Look for available gyms and the coverage disclaimer, gym list, gym detail, gym filter on Browse, multi-court provider workspace, Gyms in the nav.**
 
-**Why this is next:** the gym pages need real content to show, and the click-through check runs against this data.
+**Why this is next:** the gym data and endpoints exist but nothing in the interface shows them yet.
