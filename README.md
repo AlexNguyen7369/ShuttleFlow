@@ -173,7 +173,7 @@ returns `404 {"error":"Not Found"}` and an unserved method `405 {"error":"Method
 
 ```bash
 curl http://localhost:5173/api
-# {"appName":"ShuttleFlow","openSlotCount":920}
+# {"appName":"ShuttleFlow","openSlotCount":920,"gymCount":4,"courtCount":17}
 
 curl -c jar.txt -H 'Content-Type: application/json' \
      -d '{"email":"alex@shuttleflow.com","password":"alex-test"}' http://localhost:5173/api/auth/login

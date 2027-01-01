@@ -115,6 +115,7 @@
 112. 2027-01-01 — Alex Nguyen — Replaced the time zone connect hook with a client that sets its zone before the pool hands it out, removing the node-postgres query-overlap warning; 121 tests.
 113. 2027-01-01 — Alex Nguyen — Replaced the serif text-only design with one modelled on large consumer sites (Apple's store pages first, checked against Microsoft Fluent 2, Material 3 and Airbnb): system sans-serif, white page, grey tiles, one blue action colour, pill buttons; gym information is a centred header, three summary tiles and class and coach tiles; sources recorded in docs/features/15-interface-design.md; 121 tests.
 114. 2027-01-01 — Alex Nguyen — Fixed two layout faults in the new design: the cancel-confirm controls no longer squeeze the booking's name, and the policy question field fills its tile.
+115. 2027-01-01 — Alex Nguyen — Filled the landing page: live totals (gyms, courts, open slots) from GET /api, six tinted feature tiles, the three booking steps, the next four open slots, example assistant requests and the demo accounts for signed-out visitors; GET /api now also returns gymCount and courtCount; 121 tests.
 
 ## What's next
 **Get the owner's decision on the new interface, then merge text-first-ui to main and push so the live site shows it.**

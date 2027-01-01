@@ -74,11 +74,34 @@ label input, label select { font-weight: 400; width: 100%; }
 .error { color: #b10e1c; background: var(--red-surface); border-radius: 12px; padding: 12px 16px; font-size: 14px; line-height: 1.43; }
 .error:empty { display: none; }
 
+/* Colour is used for meaning: blue for actions, and one tint per kind of offering on the landing page.
+   Each tint pairs a light background with a dark heading of the same hue (4.5:1 or better on it). */
+.tile.tint-blue { background: #e8f2fd; } .tint-blue h4 { color: #004f9f; }
+.tile.tint-green { background: #e7f6e9; } .tint-green h4 { color: #0a6b12; }
+.tile.tint-orange { background: #fff1e3; } .tint-orange h4 { color: #9a3d00; }
+.tile.tint-purple { background: #f3eafc; } .tint-purple h4 { color: #6b2aa8; }
+.tile.tint-teal { background: #e2f5f6; } .tint-teal h4 { color: #00666d; }
+.tile.tint-pink { background: #fdeaf1; } .tint-pink h4 { color: #a3154f; }
+.tile h4 { margin-top: 0; font-size: 19px; }
+.hero-band { background: linear-gradient(135deg, #e8f2fd 0%, #eef9f0 55%, #f3eafc 100%); border-radius: 28px; padding: 64px 24px 40px; }
+.accent { background: linear-gradient(90deg, #0071e3, #00848c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 56px; margin: 36px 0 0; }
+.stats > div { display: block; border: 0; padding: 0; font-size: 14px; }
+.stats dt { font-size: 40px; line-height: 1.1; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.stats dd { text-align: center; color: var(--secondary); }
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.steps li { counter-increment: step; border-top: 3px solid var(--blue); padding-top: 14px; font-size: 14px; line-height: 1.43; }
+.steps li::before { content: counter(step); display: block; font-size: 28px; font-weight: 600; color: var(--blue); }
+.steps li b { display: block; font-size: 19px; }
+a.prompt { color: var(--text); font-size: 19px; line-height: 1.32; }
+a.prompt:hover { text-decoration: none; background: #e8e8ed; }
+
 /* Home: a centred headline, then the gym picker. */
 .hero { text-align: center; padding-bottom: 8px; }
 .hero .intro { max-width: 36em; margin-inline: auto; }
 .hero label { max-width: 26rem; margin: 32px auto 0; text-align: left; }
-.hero .hint { text-align: center; }
+.hero .hint { text-align: center; margin-top: 10px; }
+.hero label select { background: #fff; }
 .gym-head { text-align: center; padding: 56px 0 40px; border-top: 1px solid var(--line); margin-top: 48px; }
 
 /* Grey tiles group what belongs together; rows inside a tile are split by hairlines. */
@@ -152,7 +175,10 @@ dialog::backdrop { background: rgb(0 0 0 / .48); }
   h2 { font-size: 28px; }
   .intro { font-size: 19px; }
   .view { padding-top: 44px; }
-  .summary { grid-template-columns: 1fr; }
+  .summary, .steps { grid-template-columns: 1fr; }
+  .hero-band { padding: 40px 18px 28px; border-radius: 22px; }
+  .stats { gap: 12px 28px; }
+  .stats dt { font-size: 32px; }
   .card, .tile { padding: 22px; }
   .grid > article { grid-template-columns: 1fr; }
   .grid > article > .act { justify-content: space-between; }

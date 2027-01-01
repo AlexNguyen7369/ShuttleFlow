@@ -9,6 +9,15 @@ const hoursOf = async (db: Executor, gymIds: number[]) => gymIds.length === 0 ? 
 
 const isCourt = eq(providers.type, "COURT");
 
+/** Public totals for the landing page: how many gyms and how many courts can be reserved online. */
+export async function countGymsAndCourts(db: Executor) {
+  const [row] = await db.select({
+    gymCount: sql<number>`COUNT(*)::int`,
+    courtCount: sql<number>`(SELECT COUNT(*)::int FROM providers p WHERE p.gym_id IS NOT NULL AND p.type = 'COURT')`,
+  }).from(gyms);
+  return row;
+}
+
 /** Every partner gym with its opening hours and how many courts can be reserved online. */
 export async function findAll(db: Executor) {
   const rows = await db.select({

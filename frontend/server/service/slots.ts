@@ -1,5 +1,6 @@
 import { db } from "../db/client";
 import { invalidRequest } from "../errors";
+import * as gyms from "../repository/gyms";
 import * as slots from "../repository/slots";
 import { dbNow } from "../time";
 
@@ -50,4 +51,9 @@ function toProviderType(sessionType: string | null) {
   throw invalidRequest("sessionType must be OPEN_PLAY or COACHING.");
 }
 
-export const getHomeInfo = async () => ({ appName: "ShuttleFlow", openSlotCount: await slots.countOpen(db) });
+/** Public landing-page numbers. Totals only: gym details stay behind sign-in. */
+export const getHomeInfo = async () => ({
+  appName: "ShuttleFlow",
+  openSlotCount: await slots.countOpen(db),
+  ...await gyms.countGymsAndCourts(db),
+});

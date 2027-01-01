@@ -9,7 +9,8 @@ An earlier serif, text-only design was rejected by the project owner and is not 
 - Home page: a centred headline and a **Look for available gyms** dropdown of every partner gym. Choosing a gym shows its information on the same page. There is no "Browse open court slots" button on the home page
 - Signed out, the dropdown is replaced by a sign-in button; the coverage notice ("Not all gyms in your area may be supported") is always shown
 - Gym information order: name, address and a button to its open slots; then three tiles (court reservations, open play, contact and hours); then group classes and private lessons as tiles
-- One action colour (blue). Green and red appear only on status and error text
+- One action colour (blue). Green and red appear only on status and error text. The landing page also uses six light tints, one per kind of offering, each with a dark heading of the same hue
+- Landing page, shown to everyone: totals (partner gyms, courts reservable online, open slots) from `GET /api`, six feature tiles, the three booking steps, the next four open slots from `GET /api/slots`, three example assistant requests, and (signed out only) the demo accounts. Gym details still need sign-in
 - Works at 320px wide without sideways scrolling; keyboard focus is always visible
 
 ## Design values and where they come from

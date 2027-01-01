@@ -102,7 +102,7 @@ describe("GET /api/slots", () => {
 describe("GET /api and /api/health", () => {
   it("reports the app name and the number of bookable slots", async () => {
     const { json } = await call(home, "GET", "/api");
-    expect(json).toEqual({ appName: "ShuttleFlow", openSlotCount: 15 });
+    expect(json).toEqual({ appName: "ShuttleFlow", openSlotCount: 15, gymCount: 1, courtCount: 1 });
   });
 
   it("is UP when the database answers", async () => {
