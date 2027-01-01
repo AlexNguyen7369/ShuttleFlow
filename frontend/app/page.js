@@ -4,35 +4,57 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { request } from "../lib/api";
 import { useAuth } from "./auth";
+import { GymInfo } from "./gyms/shared";
 
 export default function Home() {
   const { user, ready } = useAuth();
-  const [count, setCount] = useState("");
+  const [gyms, setGyms] = useState([]);
+  const [gymId, setGymId] = useState("");
+  const [gym, setGym] = useState(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    request("/")
-      .then((home) => setCount(`${home.openSlotCount} open court slots across our partner gyms right now.`))
-      .catch(() => setCount("The booking API is not reachable. Check that PostgreSQL is running."));
-  }, []);
+    if (!user) { setGyms([]); setGymId(""); return; }
+    request("/gyms").then(setGyms).catch((err) => setError(err.message));
+  }, [user]);
+
+  useEffect(() => {
+    setGym(null);
+    if (!gymId) return;
+    let current = true; // ignore a slow answer for a gym the user has since switched away from
+    request(`/gyms/${gymId}`).then((found) => { if (current) { setGym(found); setError(""); } })
+      .catch((err) => { if (current) setError(err.message); });
+    return () => { current = false; };
+  }, [gymId]);
 
   return (
-    <section className="view hero">
-      <p className="eyebrow">Partner badminton gyms · San Jose area</p>
-      <h1>Find a partner gym and reserve your court.</h1>
+    <section className="view">
+      <h1>Badminton courts at the gyms that partner with ShuttleFlow.</h1>
       <p>
-        Every gym runs differently. Pick a gym to see its court reservations, open play, group classes,
-        private lessons and contact details.
+        Every gym runs differently. Pick one to see its court reservations, open play, group classes,
+        private lessons and how to reach it.
       </p>
-      <p className="notice">Not all gyms in your area may be supported. ShuttleFlow only lists gyms that partner with us.</p>
-      <p className="muted small">{count}</p>
-      <div className="row-actions">
-        <Link className="button" href="/gyms">Look for available gyms</Link>
-        <Link className="button secondary" href="/browse">Browse open court slots</Link>
-        <Link className="button secondary" href="/assistant">Ask the assistant</Link>
-      </div>
+
       {ready && !user && (
-        <p className="muted small">Gym information is for signed-in players. <Link href="/login">Sign in</Link> to see it.</p>
+        <p><Link className="button" href="/login">Sign in to look for available gyms</Link></p>
       )}
+      {user && (
+        <label htmlFor="gym-picker">Look for available gyms
+          <select id="gym-picker" aria-describedby="gym-picker-hint" value={gymId} onChange={(e) => setGymId(e.target.value)}>
+            <option value="">Choose a gym</option>
+            {gyms.map((g) => <option key={g.gymId} value={g.gymId}>{g.name}, {g.city}</option>)}
+          </select>
+          <span className="hint" id="gym-picker-hint">
+            Not all gyms in your area may be supported. Only gyms that partner with ShuttleFlow are listed.
+          </span>
+        </label>
+      )}
+      {ready && !user && (
+        <p className="notice">Not all gyms in your area may be supported. Only gyms that partner with ShuttleFlow are listed.</p>
+      )}
+      <p className="error" role="alert">{error}</p>
+
+      <div aria-live="polite">{gym && <GymInfo gym={gym} />}</div>
     </section>
   );
 }

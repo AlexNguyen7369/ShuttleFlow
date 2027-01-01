@@ -39,7 +39,7 @@ export default function Bookings() {
   return (
     <section className="view">
       <div className="section-head">
-        <div><p className="eyebrow">Your account</p><h2>My bookings</h2></div>
+        <h1>My bookings</h1>
         <select id="appointment-view" aria-label="Booking view" value={view} onChange={(e) => setView(e.target.value)}>
           <option value="upcoming">Upcoming</option>
           <option value="history">History</option>
@@ -49,22 +49,25 @@ export default function Bookings() {
       <div className="grid">
         {rows.length === 0 && <p className="muted">No bookings in this view.</p>}
         {rows.map((row) => (
-          <article className="card appointment" key={row.appointmentId}>
-            <strong>{row.serviceName}</strong>
-            <span>{row.gymName}</span>
-            <span>{row.providerName}</span>
-            <span>{when(row.startTime)} – {until(row.endTime)}</span>
-            <span className={`status status-${row.status.toLowerCase()}`}>{row.status}</span>
-            {row.status === "BOOKED" && cancelling !== row.appointmentId && (
-              <button onClick={() => setCancelling(row.appointmentId)}>Cancel booking</button>
-            )}
-            {cancelling === row.appointmentId && (
-              <div className="confirm-row">
-                <span className="small">The slot will be released to other players.</span>
-                <button onClick={() => setCancelling(null)}>Keep it</button>
-                <button className="button danger" onClick={() => cancel(row.appointmentId)}>Yes, cancel</button>
-              </div>
-            )}
+          <article key={row.appointmentId}>
+            <span className="when">{when(row.startTime)} – {until(row.endTime)}</span>
+            <span className="what">
+              <b>{row.providerName}, {row.gymName}</b>
+              <span className="muted small">{row.serviceName}</span>
+            </span>
+            <span className="act">
+              <span className={`status status-${row.status.toLowerCase()}`}>{row.status}</span>
+              {row.status === "BOOKED" && cancelling !== row.appointmentId && (
+                <button onClick={() => setCancelling(row.appointmentId)}>Cancel booking</button>
+              )}
+              {cancelling === row.appointmentId && (
+                <span className="confirm-row">
+                  <span className="small">The slot will be released to other players.</span>
+                  <button onClick={() => setCancelling(null)}>Keep booking</button>
+                  <button className="button danger" onClick={() => cancel(row.appointmentId)}>Cancel booking</button>
+                </span>
+              )}
+            </span>
           </article>
         ))}
       </div>

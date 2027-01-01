@@ -291,9 +291,10 @@ reminders now**; `GET /api/metrics` shows `remindersQueued`. Details:
 
 ### Browser client
 
-Pages under `frontend/app/`: home ("Look for available gyms"), login (customer or provider),
-the partner gym list and gym pages (court reservations, open play, group classes, private
-lessons, contact; sign-in required), browse by gym and date with a booking confirmation dialog,
+Pages under `frontend/app/`: home (a "Look for available gyms" dropdown; choosing a gym shows its
+court reservations, open play, group classes, private lessons and contact on the same page;
+sign-in required), a page per gym, login, open court slots by gym and date with a booking
+confirmation dialog,
 my bookings (upcoming/history) with cancellation, the gym manager workspace (court and service
 picker, create/remove availability, booked appointments, run reminders), and the AI
 assistant (booking chat and policy questions). They call `/api/...` on the same

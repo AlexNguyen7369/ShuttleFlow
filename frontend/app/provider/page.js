@@ -73,7 +73,7 @@ export default function Provider() {
   return (
     <section className="view">
       <div className="section-head">
-        <div><p className="eyebrow">Gym manager workspace</p><h2>Manage court availability</h2></div>
+        <h1>Manage court availability</h1>
       </div>
       <p className="error" role="alert">{error}</p>
       <div className="provider-grid">
@@ -84,7 +84,7 @@ export default function Provider() {
               <select id="availability-service" required value={form.serviceId}
                 onChange={(e) => setForm({ ...form, serviceId: e.target.value })}>
                 {services.map((s) => (
-                  <option key={s.serviceId} value={s.serviceId}>{s.providerName} · {s.name} ({s.durationMin} min · {money(s.price)})</option>
+                  <option key={s.serviceId} value={s.serviceId}>{s.providerName}: {s.name} ({s.durationMin} min, {money(s.price)})</option>
                 ))}
               </select>
             </label>
@@ -104,7 +104,7 @@ export default function Provider() {
             {slots.length === 0 && <p className="muted">No upcoming open slots.</p>}
             {slots.map((slot) => (
               <div className="row" key={slot.slotId}>
-                <span><b>{slot.providerName}</b> · {slot.serviceName}<br /><small>{when(slot.startTime)} · Slot #{slot.slotId}</small></span>
+                <span><b>{slot.providerName}</b>, {slot.serviceName}<br /><small>{when(slot.startTime)}, slot {slot.slotId}</small></span>
                 <button onClick={() => remove(slot.slotId)}>Remove</button>
               </div>
             ))}
@@ -122,7 +122,7 @@ export default function Provider() {
             {bookings.length === 0 && <p className="muted">No booked appointments.</p>}
             {bookings.map((row) => (
               <div className="row" key={row.appointmentId}>
-                <span><b>{row.providerName}</b> · {row.serviceName}<br /><small>{when(row.startTime)} · Slot #{row.slotId}</small></span>
+                <span><b>{row.providerName}</b>, {row.serviceName}<br /><small>{when(row.startTime)}, slot {row.slotId}</small></span>
                 <span>{row.customerName}<br /><small>{row.customerEmail}</small></span>
               </div>
             ))}

@@ -111,8 +111,9 @@
 108. 2027-01-01 — Alex Nguyen — Documented the partner-gym feature: feature spec 14, README accounts, endpoints and pages, decisions 19-24, schema notes and project rules.
 109. 2027-01-01 — Alex Nguyen — Fixed review findings: the assistant's slot search is one query returning one line per gym and start time with an earliest-time filter (later hours were unreachable with 17 courts), booking, cancellation and reminder messages name the gym, the manager's slot pager steps back from an emptied page, and Browse ignores a malformed gymId link; 120 tests.
 110. 2027-01-01 — Alex Nguyen — Fixed the hosted clock: every database connection now runs in the gyms' time zone (Pacific), because the hosted database defaults to GMT and was treating slots as started 8 hours early; 121 tests.
+111. 2027-01-01 — Alex Nguyen — Redesigned the interface as text-first (one serif family, one column, rules instead of cards, tabular numerals): the home page's Look for available gyms is now a dropdown that shows the chosen gym's information in place, the Browse button is gone from the home page, and slots, bookings, the manager workspace, the assistant and sign-in follow the same style; checked by screenshots at desktop and phone widths.
 
 ## What's next
-**Delete the old Render services and the unused API_URL variable on Vercel (owner's task).**
+**Replace the connect-event time zone hook with one that finishes before the connection is used.**
 
-**Why this is next:** the Render service would drop every table if it ever got the new database password, and it is the last leftover from the Spring Boot version.
+**Why this is next:** the current hook races the first query on each new connection, which node-postgres warns about and will reject in its next major version.

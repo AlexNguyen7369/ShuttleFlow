@@ -78,7 +78,7 @@ export default function Browse() {
   return (
     <section className="view">
       <div className="section-head">
-        <div><p className="eyebrow">Court reservations</p><h2>Open court slots</h2></div>
+        <h1>Open court slots</h1>
         <form className="filters" onSubmit={applyFilters}>
           <select id="gym-filter" aria-label="Gym" {...field("gymId")}>
             <option value="">All gyms</option>
@@ -86,21 +86,23 @@ export default function Browse() {
             {gyms.map((gym) => <option key={gym.gymId} value={gym.gymId}>{gym.name}</option>)}
           </select>
           <input id="slot-date" type="date" aria-label="Date" {...field("date")} />
-          <button className="button">Filter</button>
+          <button className="button secondary">Show</button>
         </form>
       </div>
       <p className="muted">{message}</p>
       <div className="grid">
         {slots.length === 0 && !message && <p className="muted">No open slots match those filters.</p>}
         {slots.map((slot) => (
-          <article className="card slot" key={slot.slotId}>
-            <strong>{slot.serviceName}</strong>
-            <span>{slot.gymName}</span>
-            <span>{slot.providerName}</span>
-            <span>{when(slot.startTime)} – {until(slot.endTime)}</span>
-            <span className="price">{money(slot.price)}</span>
-            <small className="muted">Slot #{slot.slotId}</small>
-            {user?.role !== "PROVIDER" && <button className="button" onClick={() => openBooking(slot)}>Book this slot</button>}
+          <article key={slot.slotId}>
+            <span className="when">{when(slot.startTime)} – {until(slot.endTime)}</span>
+            <span className="what">
+              <b>{slot.providerName}, {slot.gymName}</b>
+              <span className="muted small">{slot.serviceName}</span>
+            </span>
+            <span className="act">
+              <span className="price">{money(slot.price)}</span>
+              {user?.role !== "PROVIDER" && <button onClick={() => openBooking(slot)}>Book this slot</button>}
+            </span>
           </article>
         ))}
       </div>
@@ -111,21 +113,23 @@ export default function Browse() {
       </div>
 
       {/* Step 1 confirms the choice, step 2 shows the stored booking. */}
-      <dialog ref={dialog} className="card">
+      <dialog ref={dialog}>
         {pending && !booked && (
           <div>
-            <p className="eyebrow">Confirm your booking</p>
-            <h3>{pending.serviceName}</h3>
-            <p>{pending.gymName}<br />{pending.providerName}<br />{when(pending.startTime)} – {until(pending.endTime)}</p>
+            
+            <h3>Confirm your booking</h3>
+            <p>{pending.providerName}, {pending.gymName}<br />{pending.serviceName}<br />
+              <span className="when">{when(pending.startTime)} – {until(pending.endTime)}</span></p>
             <p className="price">{money(pending.price)}</p>
           </div>
         )}
         {booked && (
           <div>
-            <p className="eyebrow">Booking confirmed</p>
-            <h3>{booked.serviceName}</h3>
-            <p>{booked.gymName}<br />{booked.providerName}<br />{when(booked.startTime)} – {until(booked.endTime)}</p>
-            <p>Confirmation #{booked.appointmentId} · Status {booked.status}</p>
+            
+            <h3>Booking confirmed</h3>
+            <p>{booked.providerName}, {booked.gymName}<br />{booked.serviceName}<br />
+              <span className="when">{when(booked.startTime)} – {until(booked.endTime)}</span></p>
+            <p>Confirmation number {booked.appointmentId}.</p>
           </div>
         )}
         <p className="error" role="alert">{bookingError}</p>

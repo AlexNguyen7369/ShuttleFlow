@@ -18,15 +18,15 @@ export default function Login() {
     try {
       const user = await login(email, password, asProvider);
       setPassword("");
-      router.push(user.role === "PROVIDER" ? "/provider" : "/browse");
+      router.push(user.role === "PROVIDER" ? "/provider" : "/");
     } catch (err) {
       setError(err.message);
     }
   }
 
   return (
-    <section className="view card narrow">
-      <h2>Sign in</h2>
+    <section className="view narrow">
+      <h1>Sign in</h1>
       <form onSubmit={submit}>
         <label htmlFor="email">Email
           <input id="email" type="email" required autoComplete="username" value={email}
@@ -38,7 +38,7 @@ export default function Login() {
         </label>
         <label className="check" htmlFor="provider-login">
           <input id="provider-login" type="checkbox" checked={asProvider}
-            onChange={(e) => setAsProvider(e.target.checked)} /> Provider login
+            onChange={(e) => setAsProvider(e.target.checked)} /> I manage a gym
         </label>
         <button className="button">Sign in</button>
         <p className="error" role="alert">{error}</p>

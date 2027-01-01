@@ -50,7 +50,7 @@ export default function Assistant() {
   return (
     <section className="view">
       <div className="section-head">
-        <div><p className="eyebrow">AI assistant</p><h2>Book by chat or ask a question</h2></div>
+        <h1>Book by chat or ask a question</h1>
       </div>
       <div className="provider-grid">
         <div className="card">

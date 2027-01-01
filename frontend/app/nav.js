@@ -21,14 +21,14 @@ export default function Nav() {
     <header className="topbar">
       <Link className="brand" href="/">ShuttleFlow</Link>
       <nav>
-        <Link href="/gyms">Gyms</Link>
-        <Link href="/browse">Browse</Link>
+        <Link href="/">Gyms</Link>
+        <Link href="/browse">Court slots</Link>
         {user?.role !== "PROVIDER" && <Link href="/bookings">My bookings</Link>}
-        {user?.role !== "CUSTOMER" && <Link href="/provider">Provider</Link>}
+        {user?.role !== "CUSTOMER" && <Link href="/provider">Manage courts</Link>}
         <Link href="/assistant">Assistant</Link>
         {!user && <Link href="/login">Sign in</Link>}
       </nav>
-      <span className="muted">{user ? `${user.fullName} · ${user.role}` : "Not signed in"}</span>
+      {user && <span className="muted small">{user.fullName}, {user.role === "PROVIDER" ? "gym manager" : "player"}</span>}
       {user && <button onClick={signOut}>Log out</button>}
     </header>
   );
