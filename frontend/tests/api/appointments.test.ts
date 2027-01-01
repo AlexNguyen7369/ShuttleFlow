@@ -36,7 +36,7 @@ describe("POST /api/appointments", () => {
     expect(row).toMatchObject({
       appointmentId: 2, idempotencyKey: "BOOKED:2", type: "BOOKING_CONFIRMED", recipient: ALEX.email,
     });
-    expect(row.message).toMatch(/^Your Singles Court Rental at Court 3 on \w{3} \w{3} \d{1,2}, 9:00 AM is booked\.$/);
+    expect(row.message).toMatch(/^Your Singles Court Rental at Court 3 \(ShuttleFlow Arena\) on \w{3} \w{3} \d{1,2}, 9:00 AM is booked\.$/);
   });
 
   it("409 'Court is already booked.' for a slot someone else holds, and nothing is written", async () => {

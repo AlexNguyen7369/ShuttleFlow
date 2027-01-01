@@ -21,7 +21,7 @@ if (pool.listenerCount("error") === 0) {
 export const db = drizzle(pool, { schema });
 
 /** The pool-backed db or an open transaction: repositories accept either. */
-export type Executor = Pick<typeof db, "select" | "insert" | "update" | "delete" | "execute" | "$count">;
+export type Executor = Pick<typeof db, "select" | "selectDistinctOn" | "insert" | "update" | "delete" | "execute" | "$count">;
 
 export const closePool = () => pool.end();
 

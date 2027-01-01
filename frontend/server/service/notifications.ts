@@ -23,6 +23,10 @@ export function when(iso: string) {
   return `${p.weekday} ${p.month} ${p.day}, ${p.hour}:${p.minute} ${p.dayPeriod}`;
 }
 
+/** "Court 3 (Gym name)": court names repeat across gyms, so messages name the gym too. */
+export const place = (row: { providerName: string; gymName: string | null }) =>
+  row.gymName ? `${row.providerName} (${row.gymName})` : row.providerName;
+
 /** Must be called with the transaction that books or cancels the appointment. Returns the outbox row id. */
 export function enqueue(tx: Executor, type: string, recipient: string, appointment: AppointmentDto) {
   const confirmed = type === BOOKING_CONFIRMED;
@@ -32,7 +36,7 @@ export function enqueue(tx: Executor, type: string, recipient: string, appointme
     idempotencyKey: `${confirmed ? "BOOKED:" : "CANCELLED:"}${appointment.appointmentId}`,
     type,
     recipient,
-    message: `Your ${appointment.serviceName} at ${appointment.providerName} on ${when(appointment.startTime)}`
+    message: `Your ${appointment.serviceName} at ${place(appointment)} on ${when(appointment.startTime)}`
       + (confirmed ? " is booked." : " was cancelled."),
   });
 }
@@ -108,5 +112,5 @@ export async function enqueueReminder(appointmentId: number, recipient: string, 
 }
 
 /** The plain reminder text, used when the AI text is missing or fails the self-check. */
-export const reminderTemplate = (serviceName: string, providerName: string, startTime: string) =>
-  `Reminder: your ${serviceName} at ${providerName} starts ${when(startTime)}.`;
+export const reminderTemplate = (serviceName: string, where: string, startTime: string) =>
+  `Reminder: your ${serviceName} at ${where} starts ${when(startTime)}.`;

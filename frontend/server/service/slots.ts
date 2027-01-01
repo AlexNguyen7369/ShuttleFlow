@@ -32,6 +32,17 @@ export async function getAvailableSlots(query: SlotQuery) {
   }, PAGE_SIZE, (page - 1) * PAGE_SIZE);
 }
 
+/** The assistant's search: earliest open slots in a date range, one per gym and start time. */
+export async function findEarliest(query: {
+  from: string; to: string; sessionType: string | null; gymId: number | null; fromTime: string | null;
+}, limit: number) {
+  if (query.gymId != null && query.gymId < 1) throw invalidRequest("gymId must be a positive number.");
+  if (query.fromTime != null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(query.fromTime)) {
+    throw invalidRequest("earliestTime must use the 24-hour format HH:MM.");
+  }
+  return slots.findEarliestPerGymAndTime(db, { ...query, providerType: toProviderType(query.sessionType) }, limit);
+}
+
 function toProviderType(sessionType: string | null) {
   if (sessionType === null) return null;
   if (sessionType === "OPEN_PLAY") return "COURT";

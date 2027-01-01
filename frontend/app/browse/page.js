@@ -35,7 +35,8 @@ export default function Browse() {
   // A gym page links here with ?gymId=; read it once, then load. (window, not useSearchParams: no Suspense needed.)
   // `applied` is the filter set in force; the list reloads whenever it or the page changes.
   useEffect(() => {
-    const start = { gymId: new URLSearchParams(window.location.search).get("gymId") || "", date: "" };
+    const fromLink = new URLSearchParams(window.location.search).get("gymId") || "";
+    const start = { gymId: /^[1-9]\d*$/.test(fromLink) ? fromLink : "", date: "" };
     setFilters(start);
     setApplied(start);
   }, []);
@@ -81,6 +82,7 @@ export default function Browse() {
         <form className="filters" onSubmit={applyFilters}>
           <select id="gym-filter" aria-label="Gym" {...field("gymId")}>
             <option value="">All gyms</option>
+            {gyms.length === 0 && filters.gymId && <option value={filters.gymId}>Selected gym</option>}
             {gyms.map((gym) => <option key={gym.gymId} value={gym.gymId}>{gym.name}</option>)}
           </select>
           <input id="slot-date" type="date" aria-label="Date" {...field("date")} />

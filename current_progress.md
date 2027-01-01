@@ -109,8 +109,9 @@
 106. 2027-01-01 — Alex Nguyen — Built the partner-gym interface: home page with Look for available gyms and the coverage disclaimer, sign-in-gated gym list and gym detail pages (court reservations, open play, group classes, private lessons, contact), gym filter on Browse, gym names on slots and bookings, a paged multi-court manager workspace, and Gyms in the nav; checked by a browser click-through.
 107. 2027-01-01 — Alex Nguyen — Taught the assistant about partner gyms: listGyms and gymInfo tools, a gym filter and gym names in slot and appointment lines, updated prompts, and the policy knowledge file rewritten for the partner network; checked against the real model locally; 119 tests.
 108. 2027-01-01 — Alex Nguyen — Documented the partner-gym feature: feature spec 14, README accounts, endpoints and pages, decisions 19-24, schema notes and project rules.
+109. 2027-01-01 — Alex Nguyen — Fixed review findings: the assistant's slot search is one query returning one line per gym and start time with an earliest-time filter (later hours were unreachable with 17 courts), booking, cancellation and reminder messages name the gym, the manager's slot pager steps back from an emptied page, and Browse ignores a malformed gymId link; 120 tests.
 
 ## What's next
-**Decide on deploying the partner-gym branch: merge partner-gyms to main, then wipe and reseed the hosted Neon production and preview databases so the live site shows the gyms.**
+**Decide on deploying the partner-gym branch: merge partner-gyms to main, check the hosted database's timezone, then wipe and reseed the hosted Neon production and preview databases so the live site shows the gyms.**
 
-**Why this is next:** the seed only loads into an empty database, so the live site keeps the old single-arena data until its database is reseeded, and that wipe needs the owner's approval.
+**Why this is next:** the seed only loads into an empty database, so the live site would show an empty Gyms page until it is reseeded, and that wipe needs the owner's approval.

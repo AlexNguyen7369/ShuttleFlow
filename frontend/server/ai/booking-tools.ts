@@ -3,11 +3,10 @@ import { z } from "zod";
 import type { UserSession } from "../auth/session";
 import { db } from "../db/client";
 import { ApiError, invalidRequest } from "../errors";
-import type { SlotDto } from "../repository/slots";
 import * as appointments from "../service/appointments";
 import * as conversations from "../service/conversations";
 import * as gyms from "../service/gyms";
-import { getAvailableSlots } from "../service/slots";
+import { findEarliest } from "../service/slots";
 import { addDays, dbNow, parseLocalDate } from "../time";
 import { lookupPolicy } from "./knowledge";
 
@@ -75,7 +74,7 @@ export function bookingTools(caller: UserSession, turn: number) {
       ].join("\n");
     }),
 
-    findOpenSlots: (from?: string, to?: string, sessionType?: string, gymId?: number) => run(async () => {
+    findOpenSlots: (from?: string, to?: string, sessionType?: string, gymId?: number, earliestTime?: string) => run(async () => {
       const today = (await dbNow(db)).slice(0, 10);
       let start = isBlank(from) ? today : parseDate(from!);
       const end = isBlank(to) ? addDays(start, 6) : parseDate(to!);
@@ -84,15 +83,12 @@ export function bookingTools(caller: UserSession, turn: number) {
       }
       if (start < today) start = today;
       const type = isBlank(sessionType) ? null : sessionType!.trim().toUpperCase();
-      // Page 1 of each day already holds that day's earliest slots, so merging them is enough.
-      const slots: SlotDto[] = [];
-      for (let day = start; day <= end; day = addDays(day, 1)) {
-        slots.push(...await getAvailableSlots({ sessionType: type, date: day, gymId: gymId ?? null }));
-      }
+      const slots = await findEarliest({
+        from: start, to: end, sessionType: type, gymId: gymId ?? null,
+        fromTime: isBlank(earliestTime) ? null : earliestTime!.trim(),
+      }, MAX_RESULTS);
       if (slots.length === 0) return `No open slots between ${start} and ${end}.`;
       return slots
-        .sort((a, b) => a.startTime.localeCompare(b.startTime) || a.slotId - b.slotId)
-        .slice(0, MAX_RESULTS)
         .map((s) => `slotId=${s.slotId} | ${place(s)} | ${s.serviceName} | ${dateTime(s.startTime)} to `
           + `${hhmm(s.endTime)} | $${s.price.toFixed(2)}`)
         .join("\n");
@@ -157,15 +153,17 @@ export function modelTools(caller: UserSession, turn: number) {
       execute: ({ gymId }) => tools.gymInfo(gymId),
     }),
     findOpenSlots: tool({
-      description: "Find open (bookable) court slots between two dates, earliest first, at most 10. "
-        + "Use before proposing a booking or when a requested slot is taken.",
+      description: "Find open (bookable) court slots between two dates, earliest first, at most 10, one line per "
+        + "gym and start time (more courts may be open at that time). To reach a later day or hour, narrow the "
+        + "search with from, to, gymId and earliestTime. Use before proposing a booking or when a slot is taken.",
       inputSchema: z.object({
         from: z.string().optional().describe("First day, YYYY-MM-DD. Omit for today."),
         to: z.string().optional().describe("Last day, YYYY-MM-DD, at most 14 days after from. Omit for from + 6 days."),
         sessionType: z.string().optional().describe("OPEN_PLAY for court rental or COACHING for a coach. Omit for both."),
         gymId: z.number().int().optional().describe("gymId from listGyms, to search one gym. Omit for all gyms."),
+        earliestTime: z.string().optional().describe("Only slots starting at or after this time of day, 24-hour HH:MM, e.g. 16:00."),
       }),
-      execute: ({ from, to, sessionType, gymId }) => tools.findOpenSlots(from, to, sessionType, gymId),
+      execute: ({ from, to, sessionType, gymId, earliestTime }) => tools.findOpenSlots(from, to, sessionType, gymId, earliestTime),
     }),
     listMyAppointments: tool({
       description: "List the logged-in customer's upcoming booked appointments, earliest first, at most 10.",

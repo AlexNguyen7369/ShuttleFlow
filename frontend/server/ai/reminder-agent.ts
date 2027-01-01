@@ -3,7 +3,7 @@ import { requireProvider, type Caller } from "../auth/session";
 import { db, isUniqueViolation } from "../db/client";
 import { findDueForReminder, type DueReminder } from "../repository/appointments";
 import { count } from "../service/metrics";
-import { enqueueReminder, reminderTemplate } from "../service/notifications";
+import { enqueueReminder, place, reminderTemplate } from "../service/notifications";
 import { addHours, dbNow, formatLocal } from "../time";
 import { chatModel } from "./models";
 
@@ -50,7 +50,7 @@ export async function run() {
       break;
     }
     const written = await write(reminder);
-    const message = written ?? reminderTemplate(reminder.serviceName, reminder.providerName, reminder.startTime);
+    const message = written ?? reminderTemplate(reminder.serviceName, place(reminder), reminder.startTime);
     try {
       await enqueueReminder(reminder.appointmentId, reminder.customerEmail, message);
     } catch (error) {
@@ -102,7 +102,7 @@ async function write(reminder: DueReminder): Promise<string | null> {
       maxRetries: 0,
       abortSignal: AbortSignal.timeout(MODEL_TIMEOUT_MS),
       prompt: `Customer first name: ${reminder.customerName.split(" ")[0]}\nService: ${reminder.serviceName}`
-        + `\nProvider: ${reminder.providerName}\nStart time: ${when(reminder.startTime)}`,
+        + `\nProvider: ${reminder.providerName}\nGym: ${reminder.gymName ?? "-"}\nStart time: ${when(reminder.startTime)}`,
     });
     if (text.length > MAX_MESSAGE_LENGTH || !passesSelfCheck(text, reminder)) {
       console.warn(`Reminder text failed the self-check appointmentId=${reminder.appointmentId}`);

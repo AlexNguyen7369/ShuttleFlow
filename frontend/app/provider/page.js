@@ -23,6 +23,7 @@ export default function Provider() {
       const [own, open, booked] = await Promise.all([
         request("/provider/services"), request(`/provider/slots?page=${page}`), request("/provider/appointments"),
       ]);
+      if (open.length === 0 && page > 1) return setPage(page - 1); // the last slot on this page was removed
       setServices(own);
       setSlots(open);
       setBookings(booked);

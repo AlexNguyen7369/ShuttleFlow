@@ -60,6 +60,7 @@ describe("reminder run", () => {
     const sent = JSON.stringify(prompts[0]);
     expect(sent).toContain("Customer first name: Alex");
     expect(sent).toContain("Provider: Court 3");
+    expect(sent).toContain("Gym: ShuttleFlow Arena");
     expect(sent).not.toContain("Nguyen");
   });
 
@@ -67,7 +68,7 @@ describe("reminder run", () => {
     script.push("Hi Alex! Your session at Court 9 starts soon.");
     expect(await run()).toEqual({ scanned: 1, queued: 1, fallbacks: 1 });
     const [row] = await reminders();
-    expect(row.message).toMatch(/^Reminder: your Singles Court Rental at Court 3 starts \w{3} \w{3} \d{1,2}, \d{1,2}:\d{2} [AP]M\.$/);
+    expect(row.message).toMatch(/^Reminder: your Singles Court Rental at Court 3 \(ShuttleFlow Arena\) starts \w{3} \w{3} \d{1,2}, \d{1,2}:\d{2} [AP]M\.$/);
 
     await db.delete(notifications);
     script.push(new Error("429 rate limited"));

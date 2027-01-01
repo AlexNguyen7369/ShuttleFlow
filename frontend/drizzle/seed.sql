@@ -134,7 +134,8 @@ CROSS JOIN LATERAL unnest(CASE
 ORDER BY d.day, h, p.provider_id;
 
 -- One BOOKED appointment starting a few hours after seeding, so the reminder agent has something due.
--- Alex (user 5) has Court 6 at Bay Badminton. Today has no generated slots, so nothing overlaps.
+-- Alex (user 5) has Court 6 at Bay Badminton. It is a demo row and may fall outside opening hours.
+-- It cannot overlap a generated slot: those start tomorrow at 11 AM or later, and now + 6 hours is earlier.
 WITH slot AS (
   INSERT INTO availability_slots (provider_id, service_id, start_time, end_time, status)
   SELECT p.provider_id, s.service_id, LOCALTIMESTAMP(0) + INTERVAL '6' HOUR, LOCALTIMESTAMP(0) + INTERVAL '7' HOUR, 'BOOKED'

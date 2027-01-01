@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as chatRoute } from "@/app/api/ai/chat/route";
 import { bookingTools } from "@/server/ai/booking-tools";
 import { db } from "@/server/db/client";
-import { aiConversations, aiMessages, appointments, availabilitySlots } from "@/server/db/schema";
+import { aiConversations, aiMessages, appointments, availabilitySlots, providers, services } from "@/server/db/schema";
 import { reset } from "@/server/db/setup";
 import { tryClaimChat } from "@/server/repository/conversations";
 import { book } from "@/server/service/appointments";
@@ -45,6 +45,25 @@ describe("booking tools (no model)", () => {
     expect(await tools.gymInfo(99)).toBe("Error: Gym not found.");
     expect((await tools.findOpenSlots(undefined, undefined, undefined, 1)).split("\n")).toHaveLength(7);
     expect(await tools.findOpenSlots(undefined, undefined, undefined, 2)).toMatch(/^No open slots between/);
+  });
+
+  it("findOpenSlots shows one line per gym and start time, and can start later in the day", async () => {
+    // Two more courts open at the same hour as slot 1 must not crowd later times out of the list.
+    const start = `${addDays(today, 1)} 09:00:00`, end = `${addDays(today, 1)} 10:00:00`;
+    const courts = await db.insert(providers).values([
+      { userId: 1, name: "Court 4", type: "COURT", gymId: 1 }, { userId: 1, name: "Court 5", type: "COURT", gymId: 1 },
+    ]).returning();
+    for (const court of courts) {
+      const [service] = await db.insert(services).values({ providerId: court.providerId, name: "Rental", durationMin: 60, maxPlayers: 6, price: "35" }).returning();
+      await db.insert(availabilitySlots).values({ providerId: court.providerId, serviceId: service.serviceId, startTime: start, endTime: end, status: "OPEN" });
+    }
+    const tools = bookingTools(ALEX, 1);
+    const lines = (await tools.findOpenSlots()).split("\n");
+    expect(lines).toHaveLength(7);
+    expect(lines.filter((line) => line.includes(`${addDays(today, 1)}T09:00`))).toHaveLength(1);
+    const evening = (await tools.findOpenSlots(addDays(today, 1), addDays(today, 1), undefined, 1, "17:00")).split("\n");
+    expect(evening).toEqual([`slotId=2 | ShuttleFlow Arena | Court 3 | Doubles Court Rental | ${addDays(today, 1)}T18:00 to 19:00 | $20.00`]);
+    expect(await tools.findOpenSlots(undefined, undefined, undefined, undefined, "5pm")).toBe("Error: earliestTime must use the 24-hour format HH:MM.");
   });
 
   it("findOpenSlots explains bad input instead of throwing", async () => {

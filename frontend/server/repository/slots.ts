@@ -68,6 +68,40 @@ export async function findAvailable(db: Executor, filter: SlotFilter, limit: num
   return rows.map(toDto);
 }
 
+/**
+ * For the assistant: the earliest bookable slots in a date range, one per gym and start time
+ * (a gym often has several courts open at the same hour; one is enough to offer).
+ */
+export async function findEarliestPerGymAndTime(db: Executor, filter: {
+  gymId: number | null; providerType: string | null; from: string; to: string; fromTime: string | null;
+}, limit: number) {
+  const conditions: (SQL | undefined)[] = [
+    bookable,
+    gte(slots.startTime, `${filter.from} 00:00:00`),
+    lt(slots.startTime, sql`${filter.to}::date + 1`),
+  ];
+  if (filter.gymId != null) conditions.push(eq(providers.gymId, filter.gymId));
+  if (filter.providerType != null) conditions.push(eq(providers.type, filter.providerType));
+  if (filter.fromTime != null) conditions.push(sql`${slots.startTime}::time >= ${filter.fromTime}::time`);
+  const rows = await db.selectDistinctOn([slots.startTime, providers.gymId], {
+    slotId: slots.slotId,
+    gymName: gyms.name,
+    providerName: providers.name,
+    serviceName: services.name,
+    startTime: slots.startTime,
+    endTime: slots.endTime,
+    price: services.price,
+  })
+    .from(slots)
+    .innerJoin(providers, eq(providers.providerId, slots.providerId))
+    .innerJoin(services, eq(services.serviceId, slots.serviceId))
+    .leftJoin(gyms, eq(gyms.gymId, providers.gymId))
+    .where(and(...conditions))
+    .orderBy(slots.startTime, providers.gymId, slots.slotId)
+    .limit(limit);
+  return rows.map(toDto);
+}
+
 /** Open, future slots of every provider the account owns. */
 export async function findOpenByOwner(db: Executor, ownerUserId: number, limit: number, offset: number) {
   const rows = await selectSlotDto(db)

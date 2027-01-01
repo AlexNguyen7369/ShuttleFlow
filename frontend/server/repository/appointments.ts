@@ -129,6 +129,7 @@ export async function findDueForReminder(db: Executor, from: string, to: string,
     appointmentId: appointments.appointmentId,
     customerName: users.fullName,
     customerEmail: users.email,
+    gymName: gyms.name,
     providerName: providers.name,
     serviceName: services.name,
     startTime: slots.startTime,
@@ -139,6 +140,7 @@ export async function findDueForReminder(db: Executor, from: string, to: string,
     .innerJoin(slots, eq(slots.slotId, appointments.slotId))
     .innerJoin(providers, eq(providers.providerId, slots.providerId))
     .innerJoin(services, eq(services.serviceId, slots.serviceId))
+    .leftJoin(gyms, eq(gyms.gymId, providers.gymId))
     .where(and(
       eq(appointments.status, "BOOKED"),
       gt(slots.startTime, from),
