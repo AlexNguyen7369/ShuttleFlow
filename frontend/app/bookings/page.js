@@ -64,7 +64,7 @@ export default function Bookings() {
                 <span className="confirm-row">
                   <span className="small">The slot will be released to other players.</span>
                   <button onClick={() => setCancelling(null)}>Keep booking</button>
-                  <button className="button danger" onClick={() => cancel(row.appointmentId)}>Cancel booking</button>
+                  <button className="button danger compact" onClick={() => cancel(row.appointmentId)}>Cancel booking</button>
                 </span>
               )}
             </span>

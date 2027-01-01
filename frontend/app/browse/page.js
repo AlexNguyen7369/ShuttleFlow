@@ -86,7 +86,7 @@ export default function Browse() {
             {gyms.map((gym) => <option key={gym.gymId} value={gym.gymId}>{gym.name}</option>)}
           </select>
           <input id="slot-date" type="date" aria-label="Date" {...field("date")} />
-          <button className="button secondary">Show</button>
+          <button className="button secondary compact">Show</button>
         </form>
       </div>
       <p className="muted">{message}</p>
@@ -101,7 +101,7 @@ export default function Browse() {
             </span>
             <span className="act">
               <span className="price">{money(slot.price)}</span>
-              {user?.role !== "PROVIDER" && <button onClick={() => openBooking(slot)}>Book this slot</button>}
+              {user?.role !== "PROVIDER" && <button className="button compact" onClick={() => openBooking(slot)}>Book</button>}
             </span>
           </article>
         ))}

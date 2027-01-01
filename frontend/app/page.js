@@ -29,10 +29,11 @@ export default function Home() {
 
   return (
     <section className="view">
-      <h1>Badminton courts at the gyms that partner with ShuttleFlow.</h1>
-      <p>
-        Every gym runs differently. Pick one to see its court reservations, open play, group classes,
-        private lessons and how to reach it.
+      <div className="hero">
+      <h1>Find your gym. Book your court.</h1>
+      <p className="intro">
+        Every partner gym runs differently. Pick one to see its court reservations, open play, group
+        classes, private lessons and how to reach it.
       </p>
 
       {ready && !user && (
@@ -50,9 +51,10 @@ export default function Home() {
         </label>
       )}
       {ready && !user && (
-        <p className="notice">Not all gyms in your area may be supported. Only gyms that partner with ShuttleFlow are listed.</p>
+        <p className="hint">Not all gyms in your area may be supported. Only gyms that partner with ShuttleFlow are listed.</p>
       )}
       <p className="error" role="alert">{error}</p>
+      </div>
 
       <div aria-live="polite">{gym && <GymInfo gym={gym} />}</div>
     </section>

@@ -113,8 +113,9 @@
 110. 2027-01-01 — Alex Nguyen — Fixed the hosted clock: every database connection now runs in the gyms' time zone (Pacific), because the hosted database defaults to GMT and was treating slots as started 8 hours early; 121 tests.
 111. 2027-01-01 — Alex Nguyen — Redesigned the interface as text-first (one serif family, one column, rules instead of cards, tabular numerals): the home page's Look for available gyms is now a dropdown that shows the chosen gym's information in place, the Browse button is gone from the home page, and slots, bookings, the manager workspace, the assistant and sign-in follow the same style; checked by screenshots at desktop and phone widths.
 112. 2027-01-01 — Alex Nguyen — Replaced the time zone connect hook with a client that sets its zone before the pool hands it out, removing the node-postgres query-overlap warning; 121 tests.
+113. 2027-01-01 — Alex Nguyen — Replaced the serif text-only design with one modelled on large consumer sites (Apple's store pages first, checked against Microsoft Fluent 2, Material 3 and Airbnb): system sans-serif, white page, grey tiles, one blue action colour, pill buttons; gym information is a centred header, three summary tiles and class and coach tiles; sources recorded in docs/features/15-interface-design.md; 121 tests.
 
 ## What's next
-**Delete the old Render services and the unused API_URL variable on Vercel (owner's task).**
+**Get the owner's decision on the new interface, then merge text-first-ui to main and push so the live site shows it.**
 
-**Why this is next:** the Render service would drop every table if it ever got the new database password, and it is the last leftover from the Spring Boot version.
+**Why this is next:** the redesign exists only on a local branch and the owner rejected the previous attempt, so it should be seen before it goes live.
