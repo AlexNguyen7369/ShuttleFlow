@@ -102,13 +102,13 @@ label input, label select { font-weight: 400; width: 100%; }
 .row:last-of-type { border-bottom: 0; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 .grid { border-top: 1px solid var(--line); }
-.grid > article { display: grid; grid-template-columns: 17rem 1fr auto; gap: 2px 24px; align-items: center; }
+.grid > article { display: grid; grid-template-columns: 17rem minmax(14rem, 1fr) auto; gap: 2px 24px; align-items: center; }
 .grid .when { white-space: nowrap; font-weight: 600; }
 .grid > article > .what { display: grid; }
 .grid > article > .act { display: flex; align-items: center; gap: 20px; }
 .row-actions, .dialog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .dialog-actions { justify-content: flex-end; margin-top: 8px; }
-.confirm-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 16px; }
+.confirm-row { display: grid; justify-items: end; gap: 6px; max-width: 16rem; text-align: right; }
 .pager { display: flex; align-items: center; justify-content: center; gap: 24px; margin-top: 24px; font-size: 14px; }
 
 dl { margin: 0 0 1em; }
@@ -135,6 +135,7 @@ dialog::backdrop { background: rgb(0 0 0 / .48); }
 .chat-user { color: var(--link); }
 .chat-form { display: flex; gap: 12px; align-items: center; }
 .chat-form input { flex: 1; min-width: 0; }
+.card form > input { width: 100%; }
 .answer { white-space: pre-wrap; margin-top: 16px; }
 
 @media (max-width: 1068px) {
@@ -154,7 +155,7 @@ dialog::backdrop { background: rgb(0 0 0 / .48); }
   .summary { grid-template-columns: 1fr; }
   .card, .tile { padding: 22px; }
   .grid > article { grid-template-columns: 1fr; }
-  .grid > article > .act, .confirm-row { justify-content: space-between; }
+  .grid > article > .act { justify-content: space-between; }
   .grid .when { white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
