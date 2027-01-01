@@ -4,20 +4,13 @@ import { useCallback, useEffect, useState } from "react";
 import { money, post, request, when } from "../../lib/api";
 import { useAuth } from "../auth";
 
-// GET /slots pages 10 at a time; walk the pages so providers can manage every open slot.
-async function loadAllSlots(providerId) {
-  const all = [];
-  for (let page = 1; ; page++) {
-    const slots = await request(`/slots?providerId=${providerId}&page=${page}`);
-    all.push(...slots);
-    if (slots.length < 10) return all;
-  }
-}
+const PAGE_SIZE = 10; // GET /provider/slots pages 10 at a time
 
 export default function Provider() {
   const { user, ready } = useAuth();
   const [services, setServices] = useState([]);
   const [slots, setSlots] = useState([]);
+  const [page, setPage] = useState(1);
   const [bookings, setBookings] = useState([]);
   const [form, setForm] = useState({ serviceId: "", startTime: "", endTime: "" });
   const [message, setMessage] = useState("");
@@ -28,7 +21,7 @@ export default function Provider() {
   const load = useCallback(async () => {
     try {
       const [own, open, booked] = await Promise.all([
-        request("/provider/services"), loadAllSlots(user.providerId), request("/provider/appointments"),
+        request("/provider/services"), request(`/provider/slots?page=${page}`), request("/provider/appointments"),
       ]);
       setServices(own);
       setSlots(open);
@@ -38,7 +31,7 @@ export default function Provider() {
     } catch (err) {
       setError(err.message);
     }
-  }, [user]);
+  }, [page]);
 
   useEffect(() => { if (user?.role === "PROVIDER") load(); }, [user, load]);
 
@@ -79,18 +72,18 @@ export default function Provider() {
   return (
     <section className="view">
       <div className="section-head">
-        <div><p className="eyebrow">Provider workspace</p><h2>Manage availability</h2></div>
+        <div><p className="eyebrow">Gym manager workspace</p><h2>Manage court availability</h2></div>
       </div>
       <p className="error" role="alert">{error}</p>
       <div className="provider-grid">
         <div className="stack">
           <form className="card" onSubmit={create}>
             <h3>Add an open slot</h3>
-            <label htmlFor="availability-service">Service
+            <label htmlFor="availability-service">Court and service
               <select id="availability-service" required value={form.serviceId}
                 onChange={(e) => setForm({ ...form, serviceId: e.target.value })}>
                 {services.map((s) => (
-                  <option key={s.serviceId} value={s.serviceId}>{s.name} ({s.durationMin} min · {money(s.price)})</option>
+                  <option key={s.serviceId} value={s.serviceId}>{s.providerName} · {s.name} ({s.durationMin} min · {money(s.price)})</option>
                 ))}
               </select>
             </label>
@@ -110,10 +103,15 @@ export default function Provider() {
             {slots.length === 0 && <p className="muted">No upcoming open slots.</p>}
             {slots.map((slot) => (
               <div className="row" key={slot.slotId}>
-                <span><b>{slot.serviceName}</b><br /><small>{when(slot.startTime)} · Slot #{slot.slotId}</small></span>
+                <span><b>{slot.providerName}</b> · {slot.serviceName}<br /><small>{when(slot.startTime)} · Slot #{slot.slotId}</small></span>
                 <button onClick={() => remove(slot.slotId)}>Remove</button>
               </div>
             ))}
+            <div className="pager">
+              <button disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
+              <span>Page {page}</span>
+              <button disabled={slots.length < PAGE_SIZE} onClick={() => setPage(page + 1)}>Next</button>
+            </div>
             <p className="muted" role="status">{removeMessage}</p>
           </div>
         </div>
@@ -123,7 +121,7 @@ export default function Provider() {
             {bookings.length === 0 && <p className="muted">No booked appointments.</p>}
             {bookings.map((row) => (
               <div className="row" key={row.appointmentId}>
-                <span><b>{row.serviceName}</b><br /><small>{when(row.startTime)} · Slot #{row.slotId}</small></span>
+                <span><b>{row.providerName}</b> · {row.serviceName}<br /><small>{when(row.startTime)} · Slot #{row.slotId}</small></span>
                 <span>{row.customerName}<br /><small>{row.customerEmail}</small></span>
               </div>
             ))}

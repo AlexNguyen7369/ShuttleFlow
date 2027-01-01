@@ -51,6 +51,7 @@ export default function Bookings() {
         {rows.map((row) => (
           <article className="card appointment" key={row.appointmentId}>
             <strong>{row.serviceName}</strong>
+            <span>{row.gymName}</span>
             <span>{row.providerName}</span>
             <span>{when(row.startTime)} – {until(row.endTime)}</span>
             <span className={`status status-${row.status.toLowerCase()}`}>{row.status}</span>

@@ -10,7 +10,9 @@ const PAGE_SIZE = 10; // the API pages 10 at a time with SQL LIMIT/OFFSET
 export default function Browse() {
   const { user } = useAuth();
   const router = useRouter();
-  const [filters, setFilters] = useState({ sessionType: "", providerId: "", serviceId: "", date: "" });
+  const [filters, setFilters] = useState({ gymId: "", date: "" });
+  const [applied, setApplied] = useState(null);
+  const [gyms, setGyms] = useState([]);
   const [page, setPage] = useState(1);
   const [slots, setSlots] = useState([]);
   const [message, setMessage] = useState("");
@@ -30,12 +32,22 @@ export default function Browse() {
     }
   }, []);
 
-  useEffect(() => { load(page, filters); }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A gym page links here with ?gymId=; read it once, then load. (window, not useSearchParams: no Suspense needed.)
+  // `applied` is the filter set in force; the list reloads whenever it or the page changes.
+  useEffect(() => {
+    const start = { gymId: new URLSearchParams(window.location.search).get("gymId") || "", date: "" };
+    setFilters(start);
+    setApplied(start);
+  }, []);
+  useEffect(() => { if (applied) load(page, applied); }, [page, applied, load]);
+
+  // The gym list needs a signed-in user; signed-out visitors browse all gyms unfiltered.
+  useEffect(() => { if (user) request("/gyms").then(setGyms).catch(() => setGyms([])); }, [user]);
 
   function applyFilters(event) {
     event.preventDefault();
     setPage(1);
-    load(1, filters);
+    setApplied({ ...filters });
   }
 
   function openBooking(slot) {
@@ -52,11 +64,11 @@ export default function Browse() {
   async function confirm() {
     try {
       setBooked(await post("/appointments", { slotId: pending.slotId }));
-      load(page, filters);
+      load(page, applied);
     } catch (error) {
       // 409 means another player won the race for this slot.
       setBookingError(error.message);
-      load(page, filters);
+      load(page, applied);
     }
   }
 
@@ -65,19 +77,12 @@ export default function Browse() {
   return (
     <section className="view">
       <div className="section-head">
-        <div><p className="eyebrow">Availability</p><h2>Open slots</h2></div>
+        <div><p className="eyebrow">Court reservations</p><h2>Open court slots</h2></div>
         <form className="filters" onSubmit={applyFilters}>
-          <select id="session-type" aria-label="Session type" {...field("sessionType")}>
-            <option value="">All types</option>
-            <option value="OPEN_PLAY">Open play</option>
-            <option value="COACHING">Coaching</option>
+          <select id="gym-filter" aria-label="Gym" {...field("gymId")}>
+            <option value="">All gyms</option>
+            {gyms.map((gym) => <option key={gym.gymId} value={gym.gymId}>{gym.name}</option>)}
           </select>
-          <select id="provider-filter" aria-label="Provider" {...field("providerId")}>
-            <option value="">All providers</option>
-            <option value="1">Court 3</option>
-            <option value="2">Coach Kim</option>
-          </select>
-          <input id="service-id" type="number" min="1" placeholder="Service ID" aria-label="Service ID" {...field("serviceId")} />
           <input id="slot-date" type="date" aria-label="Date" {...field("date")} />
           <button className="button">Filter</button>
         </form>
@@ -88,6 +93,7 @@ export default function Browse() {
         {slots.map((slot) => (
           <article className="card slot" key={slot.slotId}>
             <strong>{slot.serviceName}</strong>
+            <span>{slot.gymName}</span>
             <span>{slot.providerName}</span>
             <span>{when(slot.startTime)} – {until(slot.endTime)}</span>
             <span className="price">{money(slot.price)}</span>
@@ -108,7 +114,7 @@ export default function Browse() {
           <div>
             <p className="eyebrow">Confirm your booking</p>
             <h3>{pending.serviceName}</h3>
-            <p>{pending.providerName}<br />{when(pending.startTime)} – {until(pending.endTime)}</p>
+            <p>{pending.gymName}<br />{pending.providerName}<br />{when(pending.startTime)} – {until(pending.endTime)}</p>
             <p className="price">{money(pending.price)}</p>
           </div>
         )}
@@ -116,7 +122,7 @@ export default function Browse() {
           <div>
             <p className="eyebrow">Booking confirmed</p>
             <h3>{booked.serviceName}</h3>
-            <p>{booked.providerName}<br />{when(booked.startTime)} – {until(booked.endTime)}</p>
+            <p>{booked.gymName}<br />{booked.providerName}<br />{when(booked.startTime)} – {until(booked.endTime)}</p>
             <p>Confirmation #{booked.appointmentId} · Status {booked.status}</p>
           </div>
         )}

@@ -106,8 +106,9 @@
 103. 2027-01-01 — Alex Nguyen — A gym manager account now controls every court it owns: ownership checks use the provider's user instead of one providerId, provider lists cover all courts, and GET /api/provider/slots lists the manager's open slots; fixed the per-gym court count; 117 tests.
 104. 2027-01-01 — Alex Nguyen — Added the gymId filter to GET /api/slots and the gym name to slot and customer appointment DTOs; 117 tests.
 105. 2027-01-01 — Alex Nguyen — Replaced the demo seed with four partner gyms (Bintang Fremont, Santa Clara, Burlingame; Bay Badminton Center Milpitas): real hours, prices, policies and class levels from their public sites, invented demo coaches, one manager per gym, 17 reservable courts and 14 days of slots; 118 tests.
+106. 2027-01-01 — Alex Nguyen — Built the partner-gym interface: home page with Look for available gyms and the coverage disclaimer, sign-in-gated gym list and gym detail pages (court reservations, open play, group classes, private lessons, contact), gym filter on Browse, gym names on slots and bookings, a paged multi-court manager workspace, and Gyms in the nav; checked by a browser click-through.
 
 ## What's next
-**Build the gym pages: new home page with Look for available gyms and the coverage disclaimer, gym list, gym detail, gym filter on Browse, multi-court provider workspace, Gyms in the nav.**
+**Teach the assistant about gyms: a listGyms tool, a gym filter and gym names in findOpenSlots, and a policy knowledge file rewritten for the partner network.**
 
-**Why this is next:** the gym data and endpoints exist but nothing in the interface shows them yet.
+**Why this is next:** the assistant still describes one ShuttleFlow Arena with Court 3 and Coach Kim, which contradicts every page.

@@ -21,6 +21,7 @@ export default function Nav() {
     <header className="topbar">
       <Link className="brand" href="/">ShuttleFlow</Link>
       <nav>
+        <Link href="/gyms">Gyms</Link>
         <Link href="/browse">Browse</Link>
         {user?.role !== "PROVIDER" && <Link href="/bookings">My bookings</Link>}
         {user?.role !== "CUSTOMER" && <Link href="/provider">Provider</Link>}
