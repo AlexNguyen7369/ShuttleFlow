@@ -18,6 +18,17 @@ if (pool.listenerCount("error") === 0) {
   pool.on("error", (error) => console.error("Idle database connection error:", error.name));
 }
 
+// Slot times are the gyms' wall-clock times (Pacific), and "now" comes from the database clock, so
+// every session must run in that zone. Hosted PostgreSQL defaults to GMT, which would make slots
+// count as started 7-8 hours early. Set per connection: a database-level default does not reach
+// sessions opened through a connection pooler.
+if (pool.listenerCount("connect") === 0) {
+  pool.on("connect", (client) => {
+    client.query("SELECT set_config('TimeZone', $1, false)", [process.env.DB_TIMEZONE ?? "America/Los_Angeles"])
+      .catch((error: Error) => console.error("Could not set the session time zone:", error.name));
+  });
+}
+
 export const db = drizzle(pool, { schema });
 
 /** The pool-backed db or an open transaction: repositories accept either. */

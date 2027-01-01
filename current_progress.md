@@ -110,8 +110,9 @@
 107. 2027-01-01 — Alex Nguyen — Taught the assistant about partner gyms: listGyms and gymInfo tools, a gym filter and gym names in slot and appointment lines, updated prompts, and the policy knowledge file rewritten for the partner network; checked against the real model locally; 119 tests.
 108. 2027-01-01 — Alex Nguyen — Documented the partner-gym feature: feature spec 14, README accounts, endpoints and pages, decisions 19-24, schema notes and project rules.
 109. 2027-01-01 — Alex Nguyen — Fixed review findings: the assistant's slot search is one query returning one line per gym and start time with an earliest-time filter (later hours were unreachable with 17 courts), booking, cancellation and reminder messages name the gym, the manager's slot pager steps back from an emptied page, and Browse ignores a malformed gymId link; 120 tests.
+110. 2027-01-01 — Alex Nguyen — Fixed the hosted clock: every database connection now runs in the gyms' time zone (Pacific), because the hosted database defaults to GMT and was treating slots as started 8 hours early; 121 tests.
 
 ## What's next
-**Decide on deploying the partner-gym branch: merge partner-gyms to main, check the hosted database's timezone, then wipe and reseed the hosted Neon production and preview databases so the live site shows the gyms.**
+**Delete the old Render services and the unused API_URL variable on Vercel (owner's task).**
 
-**Why this is next:** the seed only loads into an empty database, so the live site would show an empty Gyms page until it is reseeded, and that wipe needs the owner's approval.
+**Why this is next:** the Render service would drop every table if it ever got the new database password, and it is the last leftover from the Spring Boot version.

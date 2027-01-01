@@ -18,6 +18,21 @@ beforeAll(async () => {
 
 const get = (query = "") => call(slots, "GET", `/api/slots${query}`);
 
+it("every database session runs in the gyms' time zone, whatever the server default is", async () => {
+  await db.execute(sql`ALTER DATABASE ${sql.raw('"' + (await db.execute(sql`SELECT current_database() AS name`)).rows[0].name + '"')} SET timezone = 'UTC'`);
+  try {
+    const { Pool } = await import("pg");
+    const fresh = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+    expect((await fresh.query("SHOW timezone")).rows[0].TimeZone).toBe("UTC"); // a plain session gets the server default
+    await fresh.end();
+    // The app's pool: force brand-new connections, which the connect hook must move to Pacific.
+    const zones = await Promise.all(Array.from({ length: 12 }, () => db.execute(sql`SELECT current_setting('TimeZone') AS tz, pg_sleep(0.05)`)));
+    expect(new Set(zones.map((z) => z.rows[0].tz))).toEqual(new Set(["America/Los_Angeles"]));
+  } finally {
+    await db.execute(sql`ALTER DATABASE ${sql.raw('"' + (await db.execute(sql`SELECT current_database() AS name`)).rows[0].name + '"')} RESET timezone`);
+  }
+});
+
 describe("GET /api/slots", () => {
   it("lists only open, future slots, earliest first, in the DTO shape", async () => {
     const { status, json } = await get();
