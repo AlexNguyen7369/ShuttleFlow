@@ -6,6 +6,7 @@ import { dbNow } from "../time";
 export const PAGE_SIZE = 10;
 
 export type SlotQuery = {
+  gymId?: number | null;
   providerId?: number | null;
   sessionType?: string | null;
   serviceId?: number | null;
@@ -16,12 +17,14 @@ export type SlotQuery = {
 export async function getAvailableSlots(query: SlotQuery) {
   const page = query.page ?? 1;
   if (page < 1) throw invalidRequest("page must be 1 or greater.");
+  if (query.gymId != null && query.gymId < 1) throw invalidRequest("gymId must be a positive number.");
   if (query.providerId != null && query.providerId < 1) throw invalidRequest("providerId must be a positive number.");
   if (query.serviceId != null && query.serviceId < 1) throw invalidRequest("serviceId must be a positive number.");
   if (query.date != null && query.date < (await dbNow(db)).slice(0, 10)) {
     throw invalidRequest("date must be today or later.");
   }
   return slots.findAvailable(db, {
+    gymId: query.gymId ?? null,
     providerId: query.providerId ?? null,
     providerType: toProviderType(query.sessionType ?? null),
     serviceId: query.serviceId ?? null,

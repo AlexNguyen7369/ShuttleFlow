@@ -29,7 +29,7 @@ describe("POST /api/provider/slots", () => {
     const response = await create({ serviceId: 2, startTime: `${day}T14:00`, endTime: `${day}T15:00:00` });
     expect(response.status).toBe(201);
     expect(response.json).toEqual({
-      slotId: 9, providerName: "Court 3", serviceName: "Doubles Court Rental",
+      slotId: 9, gymName: "ShuttleFlow Arena", providerName: "Court 3", serviceName: "Doubles Court Rental",
       startTime: `${day}T14:00:00`, endTime: `${day}T15:00:00`, price: 20,
     });
     const listed = await call(slotsRoute, "GET", `/api/slots?date=${day}`);

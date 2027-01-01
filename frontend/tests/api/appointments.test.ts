@@ -28,7 +28,7 @@ describe("POST /api/appointments", () => {
     const response = await post({ slotId: 1 });
     expect(response.status).toBe(201);
     expect(response.json).toMatchObject({
-      appointmentId: 2, slotId: 1, providerName: "Court 3", serviceName: "Singles Court Rental", status: "BOOKED",
+      appointmentId: 2, slotId: 1, gymName: "ShuttleFlow Arena", providerName: "Court 3", serviceName: "Singles Court Rental", status: "BOOKED",
     });
     expect(response.json.startTime).toMatch(/^\d{4}-\d{2}-\d{2}T09:00:00$/);
     expect(await slotStatus(1)).toBe("BOOKED");

@@ -1,10 +1,12 @@
 import { and, eq, gte, lt, sql, type SQL } from "drizzle-orm";
 import type { Executor } from "../db/client";
-import { availabilitySlots as slots, providers, services } from "../db/schema";
+import { availabilitySlots as slots, gyms, providers, services } from "../db/schema";
 import { toIso } from "../time";
 
 export type SlotDto = {
   slotId: number;
+  /** The gym the court belongs to; court names repeat across gyms. */
+  gymName: string | null;
   providerName: string;
   serviceName: string;
   startTime: string;
@@ -13,6 +15,7 @@ export type SlotDto = {
 };
 
 export type SlotFilter = {
+  gymId: number | null;
   providerId: number | null;
   providerType: string | null;
   serviceId: number | null;
@@ -26,6 +29,7 @@ const bookable = and(eq(slots.status, "OPEN"), sql`${slots.startTime} > CURRENT_
 const selectSlotDto = (db: Executor) =>
   db.select({
     slotId: slots.slotId,
+    gymName: gyms.name,
     providerName: providers.name,
     serviceName: services.name,
     startTime: slots.startTime,
@@ -34,7 +38,8 @@ const selectSlotDto = (db: Executor) =>
   })
     .from(slots)
     .innerJoin(providers, eq(providers.providerId, slots.providerId))
-    .innerJoin(services, eq(services.serviceId, slots.serviceId));
+    .innerJoin(services, eq(services.serviceId, slots.serviceId))
+    .leftJoin(gyms, eq(gyms.gymId, providers.gymId));
 
 type SlotRow = Awaited<ReturnType<typeof selectSlotDto>>[number];
 
@@ -47,6 +52,7 @@ const toDto = (row: SlotRow): SlotDto => ({
 
 export async function findAvailable(db: Executor, filter: SlotFilter, limit: number, offset: number) {
   const conditions: (SQL | undefined)[] = [bookable];
+  if (filter.gymId != null) conditions.push(eq(providers.gymId, filter.gymId));
   if (filter.providerId != null) conditions.push(eq(slots.providerId, filter.providerId));
   if (filter.providerType != null) conditions.push(eq(providers.type, filter.providerType));
   if (filter.serviceId != null) conditions.push(eq(slots.serviceId, filter.serviceId));

@@ -8,6 +8,7 @@ export const GET = route(async ({ request }) => {
   const date = query.get("date");
   if (date && !parseLocalDate(date)) throw invalidValue("date");
   return getAvailableSlots({
+    gymId: intParam("gymId", query.get("gymId")),
     providerId: intParam("providerId", query.get("providerId")),
     sessionType: query.get("sessionType"),
     serviceId: intParam("serviceId", query.get("serviceId")),

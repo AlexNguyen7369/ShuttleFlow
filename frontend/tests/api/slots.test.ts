@@ -25,7 +25,7 @@ describe("GET /api/slots", () => {
     expect(json).toHaveLength(7); // the seed's eighth slot is BOOKED
     expect(json.map((s: { startTime: string }) => s.startTime)).toEqual([...json.map((s: { startTime: string }) => s.startTime)].sort());
     expect(json[0]).toEqual({
-      slotId: 1, providerName: "Court 3", serviceName: "Singles Court Rental",
+      slotId: 1, gymName: "ShuttleFlow Arena", providerName: "Court 3", serviceName: "Singles Court Rental",
       startTime: `${addDays(today, 1)}T09:00:00`, endTime: `${addDays(today, 1)}T10:00:00`, price: 20,
     });
   });
@@ -42,6 +42,9 @@ describe("GET /api/slots", () => {
     expect((await get("?sessionType=COACHING")).json.map((s: { slotId: number }) => s.slotId)).toEqual([5, 6, 7]);
     expect((await get("?sessionType=OPEN_PLAY")).json).toHaveLength(4);
     expect((await get("?providerId=2")).json).toHaveLength(3);
+    expect((await get("?gymId=1")).json).toHaveLength(7);
+    expect((await get("?gymId=1&sessionType=COACHING")).json).toHaveLength(3);
+    expect((await get("?gymId=2")).json).toEqual([]);
     expect((await get("?serviceId=2")).json.map((s: { slotId: number }) => s.slotId)).toEqual([2, 3]);
     expect((await get(`?date=${addDays(today, 1)}`)).json.map((s: { slotId: number }) => s.slotId)).toEqual([1, 5, 2]);
     expect((await get(`?date=${addDays(today, 4)}`)).json).toEqual([]);
@@ -62,6 +65,8 @@ describe("GET /api/slots", () => {
       ["?page=0", "page must be 1 or greater."],
       ["?page=abc", "Invalid value for 'page'."],
       ["?providerId=0", "providerId must be a positive number."],
+      ["?gymId=0", "gymId must be a positive number."],
+      ["?gymId=x", "Invalid value for 'gymId'."],
       ["?serviceId=-1", "serviceId must be a positive number."],
       ["?sessionType=YOGA", "sessionType must be OPEN_PLAY or COACHING."],
       ["?date=2026-13-45", "Invalid value for 'date'."],

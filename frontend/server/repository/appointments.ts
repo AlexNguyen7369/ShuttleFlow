@@ -1,11 +1,12 @@
 import { and, asc, desc, eq, gt, lte, notExists, or, sql } from "drizzle-orm";
 import type { Executor } from "../db/client";
-import { appointments, availabilitySlots as slots, notifications, providers, services, users } from "../db/schema";
+import { appointments, availabilitySlots as slots, gyms, notifications, providers, services, users } from "../db/schema";
 import { toIso } from "../time";
 
 export type AppointmentDto = {
   appointmentId: number;
   slotId: number;
+  gymName: string | null;
   providerName: string;
   serviceName: string;
   startTime: string;
@@ -23,6 +24,7 @@ const selectForCustomer = (db: Executor) =>
   db.select({
     appointmentId: appointments.appointmentId,
     slotId: appointments.slotId,
+    gymName: gyms.name,
     providerName: providers.name,
     serviceName: services.name,
     startTime: slots.startTime,
@@ -33,7 +35,8 @@ const selectForCustomer = (db: Executor) =>
     .from(appointments)
     .innerJoin(slots, eq(slots.slotId, appointments.slotId))
     .innerJoin(providers, eq(providers.providerId, slots.providerId))
-    .innerJoin(services, eq(services.serviceId, slots.serviceId));
+    .innerJoin(services, eq(services.serviceId, slots.serviceId))
+    .leftJoin(gyms, eq(gyms.gymId, providers.gymId));
 
 /** Inserts a BOOKED appointment; a second active booking violates appointments_one_active_booking. */
 export async function insert(db: Executor, slotId: number, userId: number): Promise<number> {
