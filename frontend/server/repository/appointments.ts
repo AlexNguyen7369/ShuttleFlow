@@ -98,10 +98,12 @@ export async function hasAnyAppointment(db: Executor, slotId: number) {
   return rows.length > 0;
 }
 
-export async function findProviderAppointments(db: Executor, providerId: number) {
+/** Booked appointments on every provider the account owns. */
+export async function findProviderAppointments(db: Executor, ownerUserId: number) {
   const rows = await db.select({
     appointmentId: appointments.appointmentId,
     slotId: appointments.slotId,
+    providerName: providers.name,
     serviceName: services.name,
     startTime: slots.startTime,
     endTime: slots.endTime,
@@ -112,7 +114,8 @@ export async function findProviderAppointments(db: Executor, providerId: number)
     .innerJoin(users, eq(users.userId, appointments.userId))
     .innerJoin(slots, eq(slots.slotId, appointments.slotId))
     .innerJoin(services, eq(services.serviceId, slots.serviceId))
-    .where(and(eq(slots.providerId, providerId), eq(appointments.status, "BOOKED")))
+    .innerJoin(providers, eq(providers.providerId, slots.providerId))
+    .where(and(eq(providers.userId, ownerUserId), eq(appointments.status, "BOOKED")))
     .orderBy(asc(slots.startTime), asc(appointments.appointmentId));
   return rows.map(isoTimes);
 }

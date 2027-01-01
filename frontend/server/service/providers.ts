@@ -5,6 +5,7 @@ import * as appointments from "../repository/appointments";
 import * as providers from "../repository/providers";
 import * as slots from "../repository/slots";
 import { dbNow } from "../time";
+import { PAGE_SIZE } from "./slots";
 
 /** Times are local date-times ("YYYY-MM-DDTHH:MM:SS"), already parsed by the controller. */
 export type AvailabilityRequest = { serviceId: number | null; startTime: string | null; endTime: string | null };
@@ -17,12 +18,12 @@ export async function create(request: AvailabilityRequest, caller: Caller) {
   if (endTime <= startTime) throw invalidRequest("endTime must be after startTime.");
   if (startTime <= (await dbNow(db))) throw invalidRequest("startTime must be in the future.");
 
-  const serviceProvider = await providers.findServiceProviderId(db, serviceId);
-  if (serviceProvider == null) throw notFound("Service not found.");
-  if (serviceProvider !== user.providerId) throw forbidden();
+  const owner = await providers.findServiceOwner(db, serviceId);
+  if (!owner) throw notFound("Service not found.");
+  if (owner.userId !== user.userId) throw forbidden();
   try {
     return await db.transaction(async (tx) => {
-      const slotId = await providers.createSlot(tx, { providerId: user.providerId, serviceId, startTime, endTime });
+      const slotId = await providers.createSlot(tx, { providerId: owner.providerId, serviceId, startTime, endTime });
       const created = await slots.findDtoById(tx, slotId);
       if (!created) throw new Error("Created slot could not be read.");
       return created;
@@ -40,7 +41,7 @@ export async function remove(slotId: number, caller: Caller) {
   await db.transaction(async (tx) => {
     const slot = await slots.findByIdForUpdate(tx, slotId);
     if (!slot) throw notFound("Slot not found.");
-    if (slot.providerId !== user.providerId) throw forbidden();
+    if ((await providers.findOwnerUserId(tx, slot.providerId)) !== user.userId) throw forbidden();
     if (slot.status !== "OPEN") throw conflict("Only open slots can be removed.");
     if (await appointments.hasActiveAppointment(tx, slotId)) throw conflict("Booked slots cannot be removed.");
     // Cancelled appointments still reference the slot, so keep it as CANCELLED history instead
@@ -53,7 +54,14 @@ export async function remove(slotId: number, caller: Caller) {
   });
 }
 
-export const services = async (caller: Caller) => providers.findServices(db, requireProvider(caller).providerId);
+export const services = async (caller: Caller) => providers.findServices(db, requireProvider(caller).userId);
 
 export const listAppointments = async (caller: Caller) =>
-  appointments.findProviderAppointments(db, requireProvider(caller).providerId);
+  appointments.findProviderAppointments(db, requireProvider(caller).userId);
+
+/** The caller's own open, future slots across all their courts, one page at a time. */
+export async function openSlots(page: number, caller: Caller) {
+  const user = requireProvider(caller);
+  if (page < 1) throw invalidRequest("page must be 1 or greater.");
+  return slots.findOpenByOwner(db, user.userId, PAGE_SIZE, (page - 1) * PAGE_SIZE);
+}

@@ -14,7 +14,7 @@ export async function findAll(db: Executor) {
   const rows = await db.select({
     gymId: gyms.gymId, name: gyms.name, area: gyms.area, address: gyms.address, city: gyms.city, zip: gyms.zip,
     totalCourts: gyms.totalCourts, courtsApproximate: gyms.courtsApproximate,
-    reservableCourts: sql<number>`(SELECT COUNT(*)::int FROM providers p WHERE p.gym_id = ${gyms.gymId} AND p.type = 'COURT')`,
+    reservableCourts: sql<number>`(SELECT COUNT(*)::int FROM providers p WHERE p.gym_id = gyms.gym_id AND p.type = 'COURT')`,
   }).from(gyms).orderBy(asc(gyms.name));
   const hours = await hoursOf(db, rows.map((row) => row.gymId));
   return rows.map((gym) => ({

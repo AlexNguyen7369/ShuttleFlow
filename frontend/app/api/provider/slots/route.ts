@@ -1,6 +1,6 @@
 import { malformedRequest } from "@/server/errors";
-import { intField, readBody, route } from "@/server/http";
-import { create } from "@/server/service/providers";
+import { intField, intParam, readBody, route } from "@/server/http";
+import { create, openSlots } from "@/server/service/providers";
 import { parseLocalDateTime } from "@/server/time";
 
 /** null when absent; 400 when present but not a local date-time. */
@@ -18,4 +18,7 @@ export const POST = route(async ({ request, caller }) => {
   }, caller);
   return Response.json(created, { status: 201 });
 });
-export { methodNotAllowed as GET, methodNotAllowed as PUT, methodNotAllowed as PATCH, methodNotAllowed as DELETE } from "@/server/http";
+export { methodNotAllowed as PUT, methodNotAllowed as PATCH, methodNotAllowed as DELETE } from "@/server/http";
+
+export const GET = route(async ({ request, caller }) =>
+  openSlots(intParam("page", request.nextUrl.searchParams.get("page")) ?? 1, caller));

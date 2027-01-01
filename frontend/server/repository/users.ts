@@ -1,6 +1,6 @@
-import { eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import type { Executor } from "../db/client";
-import { providers, users } from "../db/schema";
+import { users } from "../db/schema";
 
 /** SQL access for authentication identity only. */
 export async function findByEmail(db: Executor, email: string) {
@@ -11,10 +11,10 @@ export async function findByEmail(db: Executor, email: string) {
       passwordHash: users.passwordHash,
       fullName: users.fullName,
       role: users.role,
-      providerId: providers.providerId,
+      // A gym manager owns several providers; the token carries the first. Ownership checks use the user id.
+      providerId: sql<number | null>`(SELECT MIN(p.provider_id)::int FROM providers p WHERE p.user_id = users.user_id)`,
     })
     .from(users)
-    .leftJoin(providers, eq(providers.userId, users.userId))
     .where(sql`LOWER(${users.email}) = LOWER(${email})`);
   return account ?? null;
 }

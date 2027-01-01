@@ -1,10 +1,12 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { GET as detailRoute } from "@/app/api/gyms/[gymId]/route";
 import { GET as listRoute } from "@/app/api/gyms/route";
+import { db } from "@/server/db/client";
+import { gyms, providers } from "@/server/db/schema";
 import { reset } from "@/server/db/setup";
 import { ALEX, call, COURT } from "../helpers";
 
-beforeAll(reset);
+beforeEach(reset);
 
 const list = (as: typeof ALEX | null = ALEX) => call(listRoute, "GET", "/api/gyms", { as });
 const detail = (id: string, as: typeof ALEX | null = ALEX) =>
@@ -25,6 +27,20 @@ describe("GET /api/gyms", () => {
       hours: [{ days: "Mon-Fri", hours: "7:00 AM - 10:00 PM" }, { days: "Sat-Sun", hours: "8:00 AM - 8:00 PM" }],
     }]);
     expect((await list(COURT)).status).toBe(200);
+  });
+
+  it("counts reservable courts per gym, not across gyms", async () => {
+    const [other] = await db.insert(gyms).values({
+      name: "Other Gym", area: "Test area", address: "2 Test Way", city: "Testville", zip: "00000", phone: "555-0101",
+      openPlayInfo: "-", reservationPolicy: "-", lessonInfo: "-",
+    }).returning();
+    await db.insert(providers).values([
+      { userId: 1, name: "Court A", type: "COURT", gymId: other.gymId },
+      { userId: 1, name: "Court B", type: "COURT", gymId: other.gymId },
+    ]);
+    const { json } = await list();
+    expect(json.map((g: { name: string; reservableCourts: number }) => [g.name, g.reservableCourts]))
+      .toEqual([["Other Gym", 2], ["ShuttleFlow Arena", 1]]);
   });
 });
 

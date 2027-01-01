@@ -62,6 +62,16 @@ export async function findAvailable(db: Executor, filter: SlotFilter, limit: num
   return rows.map(toDto);
 }
 
+/** Open, future slots of every provider the account owns. */
+export async function findOpenByOwner(db: Executor, ownerUserId: number, limit: number, offset: number) {
+  const rows = await selectSlotDto(db)
+    .where(and(bookable, eq(providers.userId, ownerUserId)))
+    .orderBy(slots.startTime, slots.slotId)
+    .limit(limit)
+    .offset(offset);
+  return rows.map(toDto);
+}
+
 export async function countOpen(db: Executor): Promise<number> {
   const [row] = await db.select({ count: sql<number>`COUNT(*)::int` }).from(slots).where(bookable);
   return row.count;

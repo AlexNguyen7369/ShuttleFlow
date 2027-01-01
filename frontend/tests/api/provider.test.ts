@@ -3,10 +3,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { GET as appointmentsRoute } from "@/app/api/provider/appointments/route";
 import { GET as servicesRoute } from "@/app/api/provider/services/route";
 import { DELETE as removeRoute } from "@/app/api/provider/slots/[slotId]/route";
-import { POST as createRoute } from "@/app/api/provider/slots/route";
+import { POST as providerLogin } from "@/app/api/auth/provider/login/route";
+import { GET as mySlotsRoute, POST as createRoute } from "@/app/api/provider/slots/route";
 import { GET as slotsRoute } from "@/app/api/slots/route";
 import { db } from "@/server/db/client";
-import { availabilitySlots } from "@/server/db/schema";
+import { availabilitySlots, providers, services } from "@/server/db/schema";
 import { reset } from "@/server/db/setup";
 import { book, cancel } from "@/server/service/appointments";
 import { addDays, dbNow } from "@/server/time";
@@ -112,12 +113,56 @@ describe("DELETE /api/provider/slots/{id}", () => {
   });
 });
 
+describe("a gym manager who owns several courts", () => {
+  // Court 4 is a second court owned by the court manager's account (user 1).
+  const addCourt4 = async () => {
+    const [court] = await db.insert(providers).values({ userId: 1, name: "Court 4", type: "COURT", gymId: 1 }).returning();
+    const [service] = await db.insert(services).values({ providerId: court.providerId, name: "Court 4 Rental", durationMin: 60, maxPlayers: 6, price: "35" }).returning();
+    return { providerId: court.providerId, serviceId: service.serviceId };
+  };
+
+  it("sees and manages every court, while other providers cannot touch them", async () => {
+    const court4 = await addCourt4();
+    const listed = await call(servicesRoute, "GET", "/api/provider/services", { as: COURT });
+    expect(listed.json.map((s: { providerName: string }) => s.providerName)).toEqual(["Court 3", "Court 3", "Court 4"]);
+
+    const body = { serviceId: court4.serviceId, startTime: `${day}T14:00:00`, endTime: `${day}T15:00:00` };
+    expect((await create(body, COACH)).status).toBe(403);
+    const created = await create(body);
+    expect([created.status, created.json.providerName]).toEqual([201, "Court 4"]);
+    expect((await slot(created.json.slotId)).providerId).toBe(court4.providerId);
+    // Same hour on a different court of the same manager is not an overlap.
+    expect((await create({ ...body, serviceId: 1 })).status).toBe(201);
+
+    const mine = await call(mySlotsRoute, "GET", "/api/provider/slots", { as: COURT });
+    expect(mine.status).toBe(200);
+    expect(new Set(mine.json.map((s: { providerName: string }) => s.providerName))).toEqual(new Set(["Court 3", "Court 4"]));
+    expect(mine.json.every((s: { providerName: string }) => s.providerName !== "Coach Kim")).toBe(true);
+    expect((await call(mySlotsRoute, "GET", "/api/provider/slots", { as: ALEX })).status).toBe(403);
+    expect((await call(mySlotsRoute, "GET", "/api/provider/slots?page=0", { as: COURT })).status).toBe(400);
+
+    await book({ slotId: created.json.slotId }, ALEX);
+    const appointments = await call(appointmentsRoute, "GET", "/api/provider/appointments", { as: COURT });
+    expect(appointments.json.map((a: { providerName: string }) => a.providerName)).toEqual(["Court 3", "Court 4"]);
+
+    expect((await remove(String(created.json.slotId), COACH)).status).toBe(403);
+  });
+
+  it("can still sign in as a provider", async () => {
+    await addCourt4();
+    const response = await call(providerLogin, "POST", "/api/auth/provider/login", {
+      body: { email: COURT.email, password: "court-manager-test" },
+    });
+    expect([response.status, response.json.providerId]).toEqual([200, 1]);
+  });
+});
+
 describe("provider lists", () => {
   it("lists only the caller's services", async () => {
     const response = await call(servicesRoute, "GET", "/api/provider/services", { as: COURT });
     expect(response.json).toEqual([
-      { serviceId: 1, name: "Singles Court Rental", durationMin: 60, maxPlayers: 2, price: 20 },
-      { serviceId: 2, name: "Doubles Court Rental", durationMin: 60, maxPlayers: 4, price: 20 },
+      { serviceId: 1, providerId: 1, providerName: "Court 3", name: "Singles Court Rental", durationMin: 60, maxPlayers: 2, price: 20 },
+      { serviceId: 2, providerId: 1, providerName: "Court 3", name: "Doubles Court Rental", durationMin: 60, maxPlayers: 4, price: 20 },
     ]);
     expect((await call(servicesRoute, "GET", "/api/provider/services", { as: ALEX })).status).toBe(403);
   });
@@ -127,7 +172,7 @@ describe("provider lists", () => {
     await book({ slotId: 2 }, ALEX);
     const coach = await call(appointmentsRoute, "GET", "/api/provider/appointments", { as: COACH });
     expect(coach.json).toEqual([{
-      appointmentId: booked.appointmentId, slotId: 5, serviceName: "Private Coaching Session",
+      appointmentId: booked.appointmentId, slotId: 5, providerName: "Coach Kim", serviceName: "Private Coaching Session",
       startTime: booked.startTime, endTime: booked.endTime, customerName: "Alex Nguyen", customerEmail: ALEX.email,
     }]);
     const court = await call(appointmentsRoute, "GET", "/api/provider/appointments", { as: COURT });
