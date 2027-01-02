@@ -293,7 +293,7 @@ See `docs/features/09-booking-notifications.md` (with the failure scenario).
   use the template.
 
 Demo: sign in as `alex@shuttleflow.com`, open **Assistant**, send "Book the
-earliest open court at Bay Badminton this week", then "yes" to confirm. Signed out or in, press **Ask ShuttleFlow** in the corner and ask "Can I
+earliest open court at Bay Badminton this week", then "yes" to confirm. Signed out or in, press the round sparkle button in the corner and ask "Can I
 cancel a booking?". Sign in as a gym manager and press **Run
 reminders now**; `GET /api/metrics` shows `remindersQueued`. Details:
 `docs/features/11-ai-chat-agent.md`, `12-reminder-agent.md`, `13-policy-qa.md`.

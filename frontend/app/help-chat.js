@@ -1,5 +1,6 @@
 "use client";
 
+import { Minus, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -72,9 +73,9 @@ export default function HelpChat() {
 
   if (!open) {
     return (
-      <Button size="lg" className="fixed right-4 bottom-4 z-50 shadow-lg" aria-expanded={false}
-        autoFocus={minimized} onClick={() => setOpen(true)}>
-        Ask ShuttleFlow
+      <Button className="fixed right-4 bottom-4 z-50 size-14 rounded-full shadow-lg" aria-label="Ask ShuttleFlow"
+        title="Ask ShuttleFlow" aria-expanded={false} autoFocus={minimized} onClick={() => setOpen(true)}>
+        <Sparkles className="size-6" aria-hidden="true" />
       </Button>
     );
   }
@@ -84,7 +85,9 @@ export default function HelpChat() {
       className="fixed right-4 bottom-4 z-50 grid w-[calc(100vw-2rem)] max-w-sm gap-3 rounded-xl border bg-card p-4 text-sm text-card-foreground shadow-lg">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-base font-semibold">Ask ShuttleFlow</h2>
-        <Button variant="ghost" size="sm" aria-expanded onClick={minimize}>Minimize</Button>
+        <Button variant="ghost" size="icon" aria-label="Minimize" title="Minimize" aria-expanded onClick={minimize}>
+          <Minus aria-hidden="true" />
+        </Button>
       </div>
       <div ref={log} role="log" aria-label="Conversation" tabIndex={0} className="h-72 max-h-[50svh] overflow-y-auto rounded-lg border p-3">
         <p className="text-muted-foreground">

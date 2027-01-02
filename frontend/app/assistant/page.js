@@ -42,7 +42,7 @@ export default function Assistant() {
   if (!ready) return null;
   if (!user) {
     return <SignInPrompt title="Sign in to book by chat"
-      text="The booking assistant works on your own bookings, so it needs an account. For general questions, use Ask ShuttleFlow in the corner." />;
+      text="The booking assistant works on your own bookings, so it needs an account. For general questions, use the round sparkle button in the corner." />;
   }
 
   return (
