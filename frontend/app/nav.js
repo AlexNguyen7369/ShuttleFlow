@@ -25,10 +25,11 @@ export default function Nav() {
       <div className="mx-auto flex min-h-14 w-full max-w-5xl flex-wrap items-center gap-x-5 gap-y-1 px-4 py-2 text-sm">
         <Link className="mr-auto text-base font-semibold" href="/">ShuttleFlow</Link>
         <nav className="flex flex-wrap gap-x-5 gap-y-1">
-          <Link className={link} href="/">Gyms</Link>
-          <Link className={link} href="/browse">Court slots</Link>
-          {user?.role !== "PROVIDER" && <Link className={link} href="/bookings">My bookings</Link>}
-          {user?.role !== "CUSTOMER" && <Link className={link} href="/provider">Manage courts</Link>}
+          {/* Signed out, the bar offers only the assistant and sign-in. */}
+          {user && <Link className={link} href="/">Gyms</Link>}
+          {user && <Link className={link} href="/browse">Court slots</Link>}
+          {user?.role === "CUSTOMER" && <Link className={link} href="/bookings">My bookings</Link>}
+          {user?.role === "PROVIDER" && <Link className={link} href="/provider">Manage courts</Link>}
           <Link className={link} href="/assistant">Assistant</Link>
         </nav>
         {!user && <Button asChild size="sm"><Link href="/login">Sign in</Link></Button>}
