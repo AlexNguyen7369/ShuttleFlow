@@ -120,8 +120,11 @@
 117. 2027-01-01 — Alex Nguyen — Moved the interface to shadcn/ui on Tailwind CSS: components copied into frontend/components/ui, one Neutral-plus-blue theme in globals.css, all 8 pages converted, landing-page tints and gradient removed, booking dialog on the shadcn Dialog with focus returned to its button; README, CLAUDE.md, decisions and feature 15 updated; 121 tests.
 118. 2027-01-01 — Alex Nguyen — Reworked the landing page: the first screen is the headline, gym picker and three large totals; each block below is its own scroll section; blocks fade and lift in on load and the first time they scroll into view (app/reveal.js), choosing a gym scrolls its details into view, and reduced-motion users see everything at once; 121 tests.
 119. 2027-01-01 — Alex Nguyen — Top bar when signed out now shows only Assistant and Sign in; Gyms and Court slots appear after sign-in, My bookings for players and Manage courts for gym managers.
+120. 2027-01-01 — Alex Nguyen — Opened the policy assistant to visitors (POST /api/ai/ask needs no sign-in and takes the last six turns from the browser) and added a daily demo limit counted in PostgreSQL per network address and in total for both assistants and manual reminder runs, answered past the cap with a fixed notice and no model call; 126 tests.
+121. 2027-01-01 — Alex Nguyen — Added the Ask ShuttleFlow help chat to the bottom right corner of every page (opens, minimizes, keeps the conversation until reload); signed out, Assistant links open it, and the Assistant page is now the booking chat for signed-in users only.
+122. 2027-01-01 — Alex Nguyen — Documented the two assistants and the daily demo limit: README, feature specs 11, 12, 13 and 15, decisions 26-28 and the project rules.
 
 ## What's next
-**Get the owner's decision on the shadcn/ui interface, then merge shadcn-ui to main and push so the live site shows it.**
+**Get the owner's decision on the shadcn-ui branch (shadcn/ui interface, help chat and daily demo limit), then merge it to main and push so the live site shows it.**
 
-**Why this is next:** the shadcn/ui interface exists only on a local branch, and the live site still shows the inconsistent colours it replaces.
+**Why this is next:** the new interface, the public help chat and the demo limit exist only on a local branch, so the live site still shows the old colours and has no help chat.
