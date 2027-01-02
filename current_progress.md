@@ -124,8 +124,9 @@
 121. 2027-01-01 — Alex Nguyen — Added the Ask ShuttleFlow help chat to the bottom right corner of every page (opens, minimizes, keeps the conversation until reload); signed out, Assistant links open it, and the Assistant page is now the booking chat for signed-in users only.
 122. 2027-01-01 — Alex Nguyen — Documented the two assistants and the daily demo limit: README, feature specs 11, 12, 13 and 15, decisions 26-28 and the project rules.
 123. 2027-01-01 — Alex Nguyen — Changed the help chat launcher to a round button with a white sparkle icon and the minimize control to a minus icon, both with screen-reader labels.
+124. 2027-01-01 — Alex Nguyen — Merged shadcn-ui into main (fast-forward, 9 commits: shadcn/ui interface, landing page, help chat, daily demo limit) after a clean production build and pushed main to GitHub.
 
 ## What's next
-**Get the owner's decision on the shadcn-ui branch (shadcn/ui interface, help chat and daily demo limit), then merge it to main and push so the live site shows it.**
+**Check the live site after the Vercel deploy of main: the round help chat button answers a question signed out, and the Assistant page books for a signed-in player.**
 
-**Why this is next:** the new interface, the public help chat and the demo limit exist only on a local branch, so the live site still shows the old colours and has no help chat.
+**Why this is next:** the help chat and the demo limit have only run locally; the limit keys on the address Vercel reports, which can only be confirmed on the hosted site.
