@@ -50,6 +50,13 @@ export async function readBody(request: Request): Promise<Record<string, unknown
   return body as Record<string, unknown>;
 }
 
+/**
+ * The visitor's address as the host reports it. Vercel overwrites X-Forwarded-For, so a client
+ * cannot fake it there; behind another proxy, check that it does the same.
+ */
+export const clientIp = (request: Request) =>
+  request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+
 /** A whole-number field of a JSON body: null when absent, 400 when it is not a whole number. */
 export function intField(value: unknown): number | null {
   if (value === undefined || value === null) return null;

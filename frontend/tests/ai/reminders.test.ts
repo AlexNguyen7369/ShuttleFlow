@@ -104,6 +104,14 @@ describe("routes", () => {
     expect((await call(runRoute, "POST", "/api/ai/reminders/run")).status).toBe(401);
   });
 
+  it("a manual run past the demo limit uses the template without calling the model", async () => {
+    vi.stubEnv("AI_DAILY_LIMIT_PER_VISITOR", "0");
+    const response = await call(runRoute, "POST", "/api/ai/reminders/run", { as: COURT });
+    vi.unstubAllEnvs();
+    expect(response.json).toEqual({ scanned: 1, queued: 1, fallbacks: 1 });
+    expect(prompts).toHaveLength(0);
+  });
+
   it("the cron route runs it, and requires the secret when one is configured", async () => {
     vi.stubEnv("CRON_SECRET", "s3cret");
     expect((await call(cronRoute, "GET", "/api/cron/reminders")).status).toBe(401);

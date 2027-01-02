@@ -9,11 +9,12 @@ export const COURT: UserSession = { userId: 1, email: "court.manager@shuttleflow
 export const COACH: UserSession = { userId: 2, email: "coach.kim@shuttleflow.com", fullName: "Coach Kim", role: "PROVIDER", providerId: 2 };
 
 type Handler = (request: NextRequest, context: { params: Promise<any> }) => Promise<Response>;
-type Options = { body?: unknown; rawBody?: string; as?: UserSession | null; cookie?: string; params?: Record<string, string> };
+type Options = { ip?: string; body?: unknown; rawBody?: string; as?: UserSession | null; cookie?: string; params?: Record<string, string> };
 
 /** Calls a Route Handler the way Next.js would, optionally signed in as a seeded user. */
 export async function call(handler: Handler, method: string, path: string, options: Options = {}) {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (options.ip) headers["X-Forwarded-For"] = options.ip;
   if (options.cookie) headers.Cookie = options.cookie;
   else if (options.as) headers.Cookie = `SF_AUTH=${await issue(options.as)}`;
   const body = options.rawBody ?? (options.body === undefined ? undefined : JSON.stringify(options.body));

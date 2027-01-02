@@ -4,6 +4,7 @@ import { requireCustomer, type Caller, type UserSession } from "../auth/session"
 import { db } from "../db/client";
 import { aiUnavailable, conflict, invalidRequest } from "../errors";
 import * as memory from "../repository/conversations";
+import { DEMO_LIMIT_REPLY, withinDemoLimit } from "../service/ai-usage";
 import * as conversations from "../service/conversations";
 import { dbNow, formatLocal } from "../time";
 import { modelTools } from "./booking-tools";
@@ -53,7 +54,7 @@ Rules:
 - Keep replies short and friendly. Show times like "Tue Nov 17, 9:00-10:00 AM".
 `;
 
-export async function chat(message: string | null, caller: Caller) {
+export async function chat(message: string | null, caller: Caller, visitor: string) {
   const user = requireCustomer(caller);
   if (!message?.trim()) throw invalidRequest("message must not be blank.");
   if (message.length > MAX_MESSAGE_LENGTH) {
@@ -67,6 +68,7 @@ export async function chat(message: string | null, caller: Caller) {
     throw conflict("The assistant is still answering your previous message. Try again in a moment.");
   }
   try {
+    if (!(await withinDemoLimit(visitor))) return { reply: DEMO_LIMIT_REPLY };
     return await answer(message, user);
   } finally {
     await memory.releaseChat(db, user.userId);

@@ -2,6 +2,7 @@ import { generateText } from "ai";
 import { requireProvider, type Caller } from "../auth/session";
 import { db, isUniqueViolation } from "../db/client";
 import { findDueForReminder, type DueReminder } from "../repository/appointments";
+import { withinDemoLimit } from "../service/ai-usage";
 import { count } from "../service/metrics";
 import { enqueueReminder, place, reminderTemplate } from "../service/notifications";
 import { addHours, dbNow, formatLocal } from "../time";
@@ -33,12 +34,14 @@ function when(iso: string) {
 }
 
 /** POST /api/ai/reminders/run: lets a provider trigger a run for the demo. */
-export async function runAsProvider(caller: Caller) {
+export async function runAsProvider(caller: Caller, visitor: string) {
   requireProvider(caller);
-  return run();
+  // The manager login is a published demo account, so each model call counts against the demo limit.
+  return run(() => withinDemoLimit(visitor));
 }
 
-export async function run() {
+/** `mayUseModel` is asked before each model call; when it says no, that reminder uses the template. */
+export async function run(mayUseModel: () => Promise<boolean> = async () => true) {
   const now = await dbNow(db);
   const due = await findDueForReminder(db, now.replace("T", " "), addHours(now, WINDOW_HOURS).replace("T", " "), BATCH_LIMIT);
   let queued = 0;
@@ -49,7 +52,7 @@ export async function run() {
       console.warn("Reminder run stopped at its time budget; the next run continues");
       break;
     }
-    const written = await write(reminder);
+    const written = (await mayUseModel()) ? await write(reminder) : null;
     const message = written ?? reminderTemplate(reminder.serviceName, place(reminder), reminder.startTime);
     try {
       await enqueueReminder(reminder.appointmentId, reminder.customerEmail, message);
