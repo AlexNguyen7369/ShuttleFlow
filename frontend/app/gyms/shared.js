@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { money } from "../../lib/api";
 
 // Shared by the home page's gym picker and the gym's own page.
@@ -7,13 +10,16 @@ export const courtCount = (gym) =>
 
 export function SignInPrompt() {
   return (
-    <section className="view hero">
-      <h1>Sign in to see partner gyms</h1>
-      <p className="intro">Gym details, prices and contact information are shown to signed-in players.</p>
-      <p><Link className="button" href="/login">Sign in</Link></p>
+    <section className="mx-auto max-w-xl pt-14 text-center">
+      <h1 className="text-3xl font-semibold tracking-tight">Sign in to see partner gyms</h1>
+      <p className="mt-3 text-muted-foreground">Gym details, prices and contact information are shown to signed-in players.</p>
+      <Button asChild size="lg" className="mt-6"><Link href="/login">Sign in</Link></Button>
     </section>
   );
 }
+
+const note = "text-sm text-muted-foreground";
+const heading = "mt-12 mb-4 text-xl font-semibold tracking-tight";
 
 /** Everything one gym offers: what you can book and how to reach it first, then classes and coaches. */
 export function GymInfo({ gym }) {
@@ -23,81 +29,97 @@ export function GymInfo({ gym }) {
 
   return (
     <div id="gym-info">
-      <div className="gym-head">
-        <h2>{gym.name}</h2>
-        <p className="intro">{gym.address}, {gym.city}, CA {gym.zip}</p>
-        <p className="muted">{courtCount(gym)}, {gym.courts.length} reservable online</p>
-        <p><Link className="button" href={`/browse?gymId=${gym.gymId}`}>See open court slots</Link></p>
+      <div className="mt-10 border-t pt-10 pb-8 text-center">
+        <h2 className="text-2xl font-semibold tracking-tight">{gym.name}</h2>
+        <p className="mt-2 text-muted-foreground">{gym.address}, {gym.city}, CA {gym.zip}</p>
+        <p className={note}>{courtCount(gym)}, {gym.courts.length} reservable online</p>
+        <Button asChild size="lg" className="mt-5"><Link href={`/browse?gymId=${gym.gymId}`}>See open court slots</Link></Button>
       </div>
 
-      <div className="summary">
-        <section className="tile" id="court-reservations">
-          <h3>Court reservations</h3>
-          <dl className="rates">
+      <div className="grid items-start gap-4 md:grid-cols-3">
+        <Card id="court-reservations">
+          <CardHeader><CardTitle><h3>Court reservations</h3></CardTitle></CardHeader>
+          <CardContent className="grid gap-3">
             {prices.map((s) => (
               <div key={`${s.name}|${s.price}`}>
-                <dt className="price">{money(s.price)}</dt>
-                <dd>{s.name}, {s.durationMin} minutes, up to {s.maxPlayers} players</dd>
+                <p className="text-2xl font-semibold tabular-nums">{money(s.price)}</p>
+                <p className={note}>{s.name}, {s.durationMin} minutes, up to {s.maxPlayers} players</p>
               </div>
             ))}
-          </dl>
-          <p className="small">Reservable online: {gym.courts.map((court) => court.name).join(", ") || "none yet"}.</p>
-          <p className="notice">{gym.reservationPolicy}</p>
-        </section>
+            <p>Reservable online: {gym.courts.map((court) => court.name).join(", ") || "none yet"}.</p>
+            <p className={note}>{gym.reservationPolicy}</p>
+          </CardContent>
+        </Card>
 
-        <section className="tile" id="open-play">
-          <h3>Open play</h3>
-          <p>{gym.openPlayInfo}</p>
-          <p className="notice">Open play and drop-in are paid at the gym&apos;s front desk, not through ShuttleFlow.</p>
-        </section>
+        <Card id="open-play">
+          <CardHeader><CardTitle><h3>Open play</h3></CardTitle></CardHeader>
+          <CardContent className="grid gap-3">
+            <p>{gym.openPlayInfo}</p>
+            <p className={note}>Open play and drop-in are paid at the gym&apos;s front desk, not through ShuttleFlow.</p>
+          </CardContent>
+        </Card>
 
-        <section className="tile" id="contact">
-          <h3>Contact and hours</h3>
-          <dl>
-            <div><dt>Phone</dt><dd><a href={`tel:${gym.phone}`}>{gym.phone}</a></dd></div>
-            {gym.email && <div><dt>Email</dt><dd><a href={`mailto:${gym.email}`}>{gym.email}</a></dd></div>}
-            {gym.website && <div><dt>Website</dt><dd><a href={gym.website} target="_blank" rel="noreferrer">{gym.website.replace(/^https?:\/\/(www\.)?/, "")}</a></dd></div>}
-          </dl>
-          <dl>
-            {gym.hours.map((row) => <div key={row.days}><dt>{row.days}</dt><dd className="when">{row.hours}</dd></div>)}
-          </dl>
-        </section>
+        <Card id="contact">
+          <CardHeader><CardTitle><h3>Contact and hours</h3></CardTitle></CardHeader>
+          <CardContent>
+            <Table>
+              <TableBody>
+                <TableRow><TableCell className="font-medium">Phone</TableCell>
+                  <TableCell className="text-right"><a className="text-primary hover:underline" href={`tel:${gym.phone}`}>{gym.phone}</a></TableCell></TableRow>
+                {gym.email && <TableRow><TableCell className="font-medium">Email</TableCell>
+                  <TableCell className="text-right"><a className="text-primary hover:underline" href={`mailto:${gym.email}`}>{gym.email}</a></TableCell></TableRow>}
+                {gym.website && <TableRow><TableCell className="font-medium">Website</TableCell>
+                  <TableCell className="text-right"><a className="text-primary hover:underline" href={gym.website} target="_blank" rel="noreferrer">{gym.website.replace(/^https?:\/\/(www\.)?/, "")}</a></TableCell></TableRow>}
+                {gym.hours.map((row) => (
+                  <TableRow key={row.days}><TableCell className="font-medium whitespace-normal">{row.days}</TableCell>
+                    <TableCell className="text-right whitespace-normal tabular-nums">{row.hours}</TableCell></TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
       </div>
 
-      <section className="band" id="group-classes">
-        <h3>Group classes</h3>
-        <div className="tiles">
+      <section id="group-classes">
+        <h3 className={heading}>Group classes</h3>
+        <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {gym.classes.map((row) => (
-            <div className="tile" key={row.level}>
-              <h4 style={{ marginTop: 0 }}>{row.level}</h4>
-              {row.ages && <p className="small muted">Ages {row.ages.toLowerCase()}</p>}
-              {row.description && <p className="small">{row.description}</p>}
-              {row.schedule && <p className="small"><b>Schedule.</b> {row.schedule}</p>}
-              {row.price && <p className="small"><b>Price.</b> {row.price}</p>}
-            </div>
+            <Card key={row.level}>
+              <CardHeader>
+                <CardTitle><h4>{row.level}</h4></CardTitle>
+                {row.ages && <CardDescription>Ages {row.ages.toLowerCase()}</CardDescription>}
+              </CardHeader>
+              <CardContent className="grid gap-2">
+                {row.description && <p>{row.description}</p>}
+                {row.schedule && <p><span className="font-medium">Schedule.</span> {row.schedule}</p>}
+                {row.price && <p><span className="font-medium">Price.</span> {row.price}</p>}
+              </CardContent>
+            </Card>
           ))}
         </div>
-        <p className="notice" style={{ marginTop: 16 }}>Enrollment is handled by the gym. Use the contact details above.</p>
+        <p className={`${note} mt-4`}>Enrollment is handled by the gym. Use the contact details above.</p>
       </section>
 
-      <section className="band" id="private-lessons">
-        <h3>Private lessons</h3>
-        <p style={{ maxWidth: "44em" }}>{gym.lessonInfo}</p>
-        <div className="tiles">
+      <section id="private-lessons">
+        <h3 className={heading}>Private lessons</h3>
+        <p className="mb-4 max-w-prose">{gym.lessonInfo}</p>
+        <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {gym.coaches.map((coach) => (
-            <div className="tile" key={coach.name}>
-              <h4 style={{ marginTop: 0 }}>{coach.name}</h4>
-              {coach.focus && <p className="small">{coach.focus}</p>}
-              {coach.isDemo && <p className="note">Demo coach</p>}
-            </div>
+            <Card key={coach.name}>
+              <CardHeader>
+                <CardTitle><h4>{coach.name}</h4></CardTitle>
+                {coach.isDemo && <CardDescription>Demo coach</CardDescription>}
+              </CardHeader>
+              {coach.focus && <CardContent><p>{coach.focus}</p></CardContent>}
+            </Card>
           ))}
         </div>
-        <p className="notice" style={{ marginTop: 16 }}>
+        <p className={`${note} mt-4`}>
           Interested in a coach? Contact the gym to arrange a lesson. Lessons are not booked through ShuttleFlow.
         </p>
       </section>
 
-      <p className="note" style={{ marginTop: 56 }}>
+      <p className="mt-12 text-xs text-muted-foreground">
         Demo data. ShuttleFlow is not affiliated with this gym. Details come from its public website and may be outdated.
         Coaches are fictional.
       </p>

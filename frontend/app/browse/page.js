@@ -2,6 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { money, post, request, until, when } from "../../lib/api";
 import { useAuth } from "../auth";
 
@@ -19,7 +24,8 @@ export default function Browse() {
   const [pending, setPending] = useState(null);   // slot chosen, waiting for confirmation
   const [booked, setBooked] = useState(null);     // stored booking returned by the API
   const [bookingError, setBookingError] = useState("");
-  const dialog = useRef(null);
+  const [open, setOpen] = useState(false);
+  const opener = useRef(null); // the Book button that opened the dialog; focus returns to it on close
 
   const load = useCallback(async (pageNumber, current) => {
     const params = new URLSearchParams({ page: pageNumber });
@@ -59,7 +65,8 @@ export default function Browse() {
     setPending(slot);
     setBooked(null);
     setBookingError("");
-    dialog.current.showModal();
+    opener.current = document.activeElement;
+    setOpen(true);
   }
 
   async function confirm() {
@@ -75,69 +82,71 @@ export default function Browse() {
 
   const field = (key) => ({ value: filters[key], onChange: (e) => setFilters({ ...filters, [key]: e.target.value }) });
 
+  const shown = booked || pending;
+
   return (
-    <section className="view">
-      <div className="section-head">
-        <h1>Open court slots</h1>
-        <form className="filters" onSubmit={applyFilters}>
-          <select id="gym-filter" aria-label="Gym" {...field("gymId")}>
-            <option value="">All gyms</option>
-            {gyms.length === 0 && filters.gymId && <option value={filters.gymId}>Selected gym</option>}
-            {gyms.map((gym) => <option key={gym.gymId} value={gym.gymId}>{gym.name}</option>)}
-          </select>
-          <input id="slot-date" type="date" aria-label="Date" {...field("date")} />
-          <button className="button secondary compact">Show</button>
+    <section className="pt-10">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-3xl font-semibold tracking-tight">Open court slots</h1>
+        <form className="flex flex-wrap items-center gap-2" onSubmit={applyFilters}>
+          <NativeSelect id="gym-filter" aria-label="Gym" {...field("gymId")}>
+            <NativeSelectOption value="">All gyms</NativeSelectOption>
+            {gyms.length === 0 && filters.gymId && <NativeSelectOption value={filters.gymId}>Selected gym</NativeSelectOption>}
+            {gyms.map((gym) => <NativeSelectOption key={gym.gymId} value={gym.gymId}>{gym.name}</NativeSelectOption>)}
+          </NativeSelect>
+          <Input id="slot-date" type="date" aria-label="Date" className="w-auto" {...field("date")} />
+          <Button type="submit" variant="outline">Show</Button>
         </form>
       </div>
-      <p className="muted">{message}</p>
-      <div className="grid">
-        {slots.length === 0 && !message && <p className="muted">No open slots match those filters.</p>}
+      {message && <Alert variant="destructive" className="mb-4"><AlertDescription>{message}</AlertDescription></Alert>}
+      <div className="divide-y border-y">
+        {slots.length === 0 && !message && <p className="py-6 text-muted-foreground">No open slots match those filters.</p>}
         {slots.map((slot) => (
-          <article key={slot.slotId}>
-            <span className="when">{when(slot.startTime)} – {until(slot.endTime)}</span>
-            <span className="what">
-              <b>{slot.providerName}, {slot.gymName}</b>
-              <span className="muted small">{slot.serviceName}</span>
+          <article className="grid gap-1 py-3 sm:grid-cols-[17rem_1fr_auto] sm:items-center sm:gap-6" key={slot.slotId}>
+            <span className="font-medium tabular-nums">{when(slot.startTime)} – {until(slot.endTime)}</span>
+            <span className="grid">
+              <span className="font-medium">{slot.providerName}, {slot.gymName}</span>
+              <span className="text-sm text-muted-foreground">{slot.serviceName}</span>
             </span>
-            <span className="act">
-              <span className="price">{money(slot.price)}</span>
-              {user?.role !== "PROVIDER" && <button className="button compact" onClick={() => openBooking(slot)}>Book</button>}
+            <span className="flex items-center justify-between gap-5">
+              <span className="font-semibold tabular-nums">{money(slot.price)}</span>
+              {user?.role !== "PROVIDER" && <Button onClick={() => openBooking(slot)}>Book</Button>}
             </span>
           </article>
         ))}
       </div>
-      <div className="pager">
-        <button disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
+      <div className="mt-6 flex items-center justify-center gap-4 text-sm">
+        <Button variant="outline" size="sm" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</Button>
         <span>Page {page}</span>
-        <button disabled={slots.length < PAGE_SIZE} onClick={() => setPage(page + 1)}>Next</button>
+        <Button variant="outline" size="sm" disabled={slots.length < PAGE_SIZE} onClick={() => setPage(page + 1)}>Next</Button>
       </div>
 
       {/* Step 1 confirms the choice, step 2 shows the stored booking. */}
-      <dialog ref={dialog}>
-        {pending && !booked && (
-          <div>
-            
-            <h3>Confirm your booking</h3>
-            <p>{pending.providerName}, {pending.gymName}<br />{pending.serviceName}<br />
-              <span className="when">{when(pending.startTime)} – {until(pending.endTime)}</span></p>
-            <p className="price">{money(pending.price)}</p>
-          </div>
-        )}
-        {booked && (
-          <div>
-            
-            <h3>Booking confirmed</h3>
-            <p>{booked.providerName}, {booked.gymName}<br />{booked.serviceName}<br />
-              <span className="when">{when(booked.startTime)} – {until(booked.endTime)}</span></p>
-            <p>Confirmation number {booked.appointmentId}.</p>
-          </div>
-        )}
-        <p className="error" role="alert">{bookingError}</p>
-        <div className="dialog-actions">
-          <button type="button" onClick={() => dialog.current.close()}>Close</button>
-          {!booked && !bookingError && <button className="button" type="button" onClick={confirm}>Confirm booking</button>}
-        </div>
-      </dialog>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent showCloseButton={false}
+          onCloseAutoFocus={(event) => { event.preventDefault(); opener.current?.focus(); }}>
+          {shown && (
+            <DialogHeader>
+              <DialogTitle>{booked ? "Booking confirmed" : "Confirm your booking"}</DialogTitle>
+              <DialogDescription>{shown.providerName}, {shown.gymName}</DialogDescription>
+            </DialogHeader>
+          )}
+          {shown && (
+            <div className="grid gap-1">
+              <p>{shown.serviceName}</p>
+              <p className="tabular-nums">{when(shown.startTime)} – {until(shown.endTime)}</p>
+              {booked
+                ? <p>Confirmation number {booked.appointmentId}.</p>
+                : <p className="font-semibold tabular-nums">{money(pending.price)}</p>}
+            </div>
+          )}
+          {bookingError && <Alert variant="destructive"><AlertDescription>{bookingError}</AlertDescription></Alert>}
+          <DialogFooter>
+            <DialogClose asChild><Button variant="outline">Close</Button></DialogClose>
+            {!booked && !bookingError && <Button onClick={confirm}>Confirm booking</Button>}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

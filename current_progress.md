@@ -117,8 +117,9 @@
 114. 2027-01-01 — Alex Nguyen — Fixed two layout faults in the new design: the cancel-confirm controls no longer squeeze the booking's name, and the policy question field fills its tile.
 115. 2027-01-01 — Alex Nguyen — Filled the landing page: live totals (gyms, courts, open slots) from GET /api, six tinted feature tiles, the three booking steps, the next four open slots, example assistant requests and the demo accounts for signed-out visitors; GET /api now also returns gymCount and courtCount; 121 tests.
 116. 2027-01-01 — Alex Nguyen — Updated the README for the new interface: landing page contents, the extra GET /api totals, the gyms page in the layout and a pointer to the design notes.
+117. 2027-01-01 — Alex Nguyen — Moved the interface to shadcn/ui on Tailwind CSS: components copied into frontend/components/ui, one Neutral-plus-blue theme in globals.css, all 8 pages converted, landing-page tints and gradient removed, booking dialog on the shadcn Dialog with focus returned to its button; README, CLAUDE.md, decisions and feature 15 updated; 121 tests.
 
 ## What's next
-**Check the live site after the redesign deploys: landing page totals, gym dropdown, booking and the manager page.**
+**Get the owner's decision on the shadcn/ui interface, then merge shadcn-ui to main and push so the live site shows it.**
 
-**Why this is next:** the redesign is being merged to main and deployed, and a deploy is only done once the live pages are seen working.
+**Why this is next:** the shadcn/ui interface exists only on a local branch, and the live site still shows the inconsistent colours it replaces.

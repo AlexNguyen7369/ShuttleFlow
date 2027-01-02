@@ -2,6 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useAuth } from "../auth";
 
 export default function Login() {
@@ -25,24 +31,30 @@ export default function Login() {
   }
 
   return (
-    <section className="view narrow">
-      <h1>Sign in</h1>
-      <form onSubmit={submit}>
-        <label htmlFor="email">Email
-          <input id="email" type="email" required autoComplete="username" value={email}
-            onChange={(e) => setEmail(e.target.value)} />
-        </label>
-        <label htmlFor="password">Password
-          <input id="password" type="password" required autoComplete="current-password" value={password}
-            onChange={(e) => setPassword(e.target.value)} />
-        </label>
-        <label className="check" htmlFor="provider-login">
-          <input id="provider-login" type="checkbox" checked={asProvider}
-            onChange={(e) => setAsProvider(e.target.checked)} /> I manage a gym
-        </label>
-        <button className="button">Sign in</button>
-        <p className="error" role="alert">{error}</p>
-      </form>
+    <section className="mx-auto max-w-sm pt-14">
+      <Card>
+        <CardHeader><CardTitle><h1 className="text-xl font-semibold">Sign in</h1></CardTitle></CardHeader>
+        <CardContent>
+          <form className="grid gap-4" onSubmit={submit}>
+            <div className="grid gap-2">
+              <Label htmlFor="email">Email</Label>
+              <Input id="email" type="email" required autoComplete="username" value={email}
+                onChange={(e) => setEmail(e.target.value)} />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="password">Password</Label>
+              <Input id="password" type="password" required autoComplete="current-password" value={password}
+                onChange={(e) => setPassword(e.target.value)} />
+            </div>
+            <div className="flex items-center gap-2">
+              <Checkbox id="provider-login" checked={asProvider} onCheckedChange={(checked) => setAsProvider(checked === true)} />
+              <Label htmlFor="provider-login" className="font-normal">I manage a gym</Label>
+            </div>
+            <Button type="submit" size="lg">Sign in</Button>
+            {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+          </form>
+        </CardContent>
+      </Card>
     </section>
   );
 }

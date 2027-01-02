@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "./auth";
+
+const link = "text-muted-foreground hover:text-foreground";
 
 export default function Nav() {
   const { user, logout } = useAuth();
@@ -18,18 +21,20 @@ export default function Nav() {
   }
 
   return (
-    <header className="topbar">
-      <Link className="brand" href="/">ShuttleFlow</Link>
-      <nav>
-        <Link href="/">Gyms</Link>
-        <Link href="/browse">Court slots</Link>
-        {user?.role !== "PROVIDER" && <Link href="/bookings">My bookings</Link>}
-        {user?.role !== "CUSTOMER" && <Link href="/provider">Manage courts</Link>}
-        <Link href="/assistant">Assistant</Link>
-        {!user && <Link href="/login">Sign in</Link>}
-      </nav>
-      {user && <span className="muted small">{user.fullName}, {user.role === "PROVIDER" ? "gym manager" : "player"}</span>}
-      {user && <button onClick={signOut}>Log out</button>}
+    <header className="border-b">
+      <div className="mx-auto flex min-h-14 w-full max-w-5xl flex-wrap items-center gap-x-5 gap-y-1 px-4 py-2 text-sm">
+        <Link className="mr-auto text-base font-semibold" href="/">ShuttleFlow</Link>
+        <nav className="flex flex-wrap gap-x-5 gap-y-1">
+          <Link className={link} href="/">Gyms</Link>
+          <Link className={link} href="/browse">Court slots</Link>
+          {user?.role !== "PROVIDER" && <Link className={link} href="/bookings">My bookings</Link>}
+          {user?.role !== "CUSTOMER" && <Link className={link} href="/provider">Manage courts</Link>}
+          <Link className={link} href="/assistant">Assistant</Link>
+        </nav>
+        {!user && <Button asChild size="sm"><Link href="/login">Sign in</Link></Button>}
+        {user && <span className="text-muted-foreground">{user.fullName}, {user.role === "PROVIDER" ? "gym manager" : "player"}</span>}
+        {user && <Button variant="outline" size="sm" onClick={signOut}>Log out</Button>}
+      </div>
     </header>
   );
 }

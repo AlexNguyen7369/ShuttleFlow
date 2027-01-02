@@ -6,6 +6,7 @@ Badminton court and coach booking system (started as a CMPE 172 project in Java/
 
 - One Next.js 16 app (App Router) in `frontend/`: pages in `app/`, the API as Route Handlers in `app/api/`, the TypeScript backend in `server/`
 - PostgreSQL (Neon when hosted) through Drizzle on `node-postgres`. Migrations are SQL files in `frontend/drizzle/`
+- UI: Tailwind CSS + shadcn/ui. Components are copied source in `frontend/components/ui/` (add with `npx shadcn@latest add <name>`); pages are plain `.js`. Colours come only from the theme variables in `app/globals.css`: never write a colour value in a page
 - Tests: Vitest against a real PostgreSQL database. No in-memory database
 - Auth: signed JWT (HS256, `jose`) in an `HttpOnly`, `SameSite=Lax` cookie `SF_AUTH`; no session. Services take the caller (`UserSession | null`), never the token
 - AI: Vercel AI SDK with Gemini (`GEMINI_API_KEY`). `server/ai/models.ts` is the only file that names the provider
@@ -38,6 +39,7 @@ CLAUDE.md, current_progress.md          project rules and progress log
 docs/                                   decisions.md, schema-notes.md, features/
 frontend/
 ├── app/                                pages (home, login, gyms, browse, bookings, provider, assistant)
+├── components/ui/                      shadcn/ui components (copied source)
 ├── app/api/                            Route Handlers: auth, gyms, slots, appointments, provider, ai, cron, health, metrics, mock-notifications
 ├── server/
 │   ├── http.ts, errors.ts, time.ts     route() wrapper, ApiError, wall-clock time helpers

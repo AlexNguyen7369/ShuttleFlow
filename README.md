@@ -34,7 +34,7 @@ This repo implements stage 1 plus the Milestone 4 AI layer (the built part of st
 
 ## Tech stack
 
-- **App:** Next.js 16 (React 19, App Router) under `frontend/`. Pages and the API live in one app: the API is Route Handlers under `app/api/`, backed by `server/` (TypeScript)
+- **App:** Next.js 16 (React 19, App Router) under `frontend/`. Pages and the API live in one app: the API is Route Handlers under `app/api/`, backed by `server/` (TypeScript). The interface uses Tailwind CSS and shadcn/ui components (`frontend/components/ui/`)
 - **Database:** PostgreSQL (Neon when hosted), accessed with Drizzle over `node-postgres`. Migrations are versioned SQL in `frontend/drizzle/`
 - **AI:** Vercel AI SDK with the Gemini API free tier (`gemini-3.5-flash-lite` chat, `gemini-embedding-001` embeddings); policy embeddings are kept in memory
 - **Auth:** signed JWT (HS256, `jose`) in an `HttpOnly`, `SameSite=Lax` cookie; no server session; BCrypt password hashes
@@ -298,8 +298,8 @@ next open slots, example assistant requests and, when signed out, the demo accou
 confirmation dialog,
 my bookings (upcoming/history) with cancellation, the gym manager workspace (court and service
 picker, create/remove availability, booked appointments, run reminders), and the AI
-assistant (booking chat and policy questions). The look follows large consumer sites (Apple's
-store pages first); values and sources are in `docs/features/15-interface-design.md`. They call `/api/...` on the same
+assistant (booking chat and policy questions). The interface is shadcn/ui on Tailwind CSS with one
+neutral-plus-blue theme; see `docs/features/15-interface-design.md`. They call `/api/...` on the same
 origin, so the JWT cookie is first-party and no CORS is needed.
 
 ## Testing
@@ -336,6 +336,7 @@ service) and the production build on every push and pull request.
 ```
 frontend/
   app/                     pages (home, login, gyms, browse, bookings, provider, assistant)
+  components/ui/           shadcn/ui components (copied source)
   app/api/                 Route Handlers = controllers: parse the request, call a service, return JSON
   server/
     http.ts                route() wrapper: caller from the JWT cookie, errors to {"error"} responses

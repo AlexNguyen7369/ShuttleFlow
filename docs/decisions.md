@@ -324,3 +324,8 @@ and "no ORM" decisions above.
 24. **Demo data names real gyms.** The four gyms are real businesses that have not partnered with
     ShuttleFlow. Every gym page and the seed file say the data is a demo and not affiliated. Coach
     names are invented because the gyms publish none.
+25. **shadcn/ui for the interface.** A hand-written stylesheet drifted: the landing page gained
+    tints and a gradient the other pages did not have. shadcn/ui copies component source into the
+    repo and drives every colour from one set of theme variables, so pages cannot diverge by
+    accident. Cost: Tailwind CSS, Radix UI and a few helpers as dependencies. Pages stay plain
+    JavaScript (`"tsx": false`).

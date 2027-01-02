@@ -3,17 +3,22 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { money, request, until, when } from "../lib/api";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useAuth } from "./auth";
 import { GymInfo } from "./gyms/shared";
 
-// What the app does, one tile each. The colour names map to the tints in globals.css.
+// What the app does, one card each.
 const FEATURES = [
-  { tint: "blue", title: "Reserve a court", text: "See every open hour at a partner gym and reserve a court in two taps. Each gym sets its own price and rules.", href: "/browse", link: "See open court slots" },
-  { tint: "green", title: "Open play", text: "Check a gym's drop-in price and hours before you go. You pay at the front desk, never online." },
-  { tint: "orange", title: "Group classes", text: "Beginner to elite, juniors to adults. See each gym's levels, schedule and price, then enroll with the gym." },
-  { tint: "purple", title: "Private lessons", text: "Browse the coaches at each gym and what they teach, then contact the gym to arrange a lesson." },
-  { tint: "teal", title: "Ask the assistant", text: "Book or cancel by chat. It always shows the details and asks you to confirm first.", href: "/assistant", link: "Open the assistant" },
-  { tint: "pink", title: "Reminders", text: "Get a confirmation when you book and a reminder about a day before you play." },
+  { title: "Reserve a court", text: "See every open hour at a partner gym and reserve a court in two taps. Each gym sets its own price and rules.", href: "/browse", link: "See open court slots" },
+  { title: "Open play", text: "Check a gym's drop-in price and hours before you go. You pay at the front desk, never online." },
+  { title: "Group classes", text: "Beginner to elite, juniors to adults. See each gym's levels, schedule and price, then enroll with the gym." },
+  { title: "Private lessons", text: "Browse the coaches at each gym and what they teach, then contact the gym to arrange a lesson." },
+  { title: "Ask the assistant", text: "Book or cancel by chat. It always shows the details and asks you to confirm first.", href: "/assistant", link: "Open the assistant" },
+  { title: "Reminders", text: "Get a confirmation when you book and a reminder about a day before you play." },
 ];
 
 const PROMPTS = [
@@ -21,6 +26,14 @@ const PROMPTS = [
   "What does open play cost at Bay Badminton Milpitas?",
   "Cancel my booking for tomorrow",
 ];
+
+const STEPS = [
+  ["Pick a gym", "Choose from the gyms that partner with ShuttleFlow and read its prices and policy."],
+  ["Choose an hour", "Open slots are listed earliest first, with the court and price."],
+  ["Confirm", "You see the details once more, then the court is yours. Two players can never get the same slot."],
+];
+
+const heading = "mt-14 mb-4 text-xl font-semibold tracking-tight";
 
 export default function Home() {
   const { user, ready } = useAuth();
@@ -52,110 +65,130 @@ export default function Home() {
   }, [gymId]);
 
   return (
-    <section className="view">
-      <div className="hero hero-band">
-        <h1>Find your gym. <span className="accent">Book your court.</span></h1>
-        <p className="intro">
+    <section>
+      <div className="mx-auto max-w-2xl pt-16 pb-4 text-center">
+        <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">Find your gym. Book your court.</h1>
+        <p className="mt-4 text-lg text-muted-foreground text-pretty">
           Every partner gym runs differently. Pick one to see its court reservations, open play, group
           classes, private lessons and how to reach it.
         </p>
 
         {ready && !user && (
-          <p><Link className="button" href="/login">Sign in to look for available gyms</Link></p>
+          <Button asChild size="lg" className="mt-8"><Link href="/login">Sign in to look for available gyms</Link></Button>
         )}
         {user && (
-          <label htmlFor="gym-picker">Look for available gyms
-            <select id="gym-picker" aria-describedby="gym-picker-hint" value={gymId} onChange={(e) => setGymId(e.target.value)}>
-              <option value="">Choose a gym</option>
-              {gyms.map((g) => <option key={g.gymId} value={g.gymId}>{g.name}, {g.city}</option>)}
-            </select>
-          </label>
+          <div className="mx-auto mt-8 grid max-w-sm gap-2 text-left">
+            <Label htmlFor="gym-picker">Look for available gyms</Label>
+            <NativeSelect id="gym-picker" className="w-full" aria-describedby="gym-picker-hint" value={gymId}
+              onChange={(e) => setGymId(e.target.value)}>
+              <NativeSelectOption value="">Choose a gym</NativeSelectOption>
+              {gyms.map((g) => <NativeSelectOption key={g.gymId} value={g.gymId}>{g.name}, {g.city}</NativeSelectOption>)}
+            </NativeSelect>
+          </div>
         )}
-        <p className="hint" id="gym-picker-hint">
+        <p className="mt-3 text-xs text-muted-foreground" id="gym-picker-hint">
           Not all gyms in your area may be supported. Only gyms that partner with ShuttleFlow are listed.
         </p>
-        <p className="error" role="alert">{error}</p>
+        {error && <Alert variant="destructive" className="mt-4 text-left"><AlertDescription>{error}</AlertDescription></Alert>}
 
         {totals && (
-          <dl className="stats" aria-label="ShuttleFlow right now">
-            <div><dt>{totals.gymCount}</dt><dd>partner gyms</dd></div>
-            <div><dt>{totals.courtCount}</dt><dd>courts to reserve online</dd></div>
-            <div><dt>{totals.openSlotCount}</dt><dd>open court slots</dd></div>
+          <dl className="mt-10 flex flex-wrap justify-center gap-x-12 gap-y-4" aria-label="ShuttleFlow right now">
+            {[[totals.gymCount, "partner gyms"], [totals.courtCount, "courts to reserve online"], [totals.openSlotCount, "open court slots"]].map(([count, label]) => (
+              <div key={label}>
+                <dt className="text-3xl font-semibold tabular-nums">{count}</dt>
+                <dd className="text-sm text-muted-foreground">{label}</dd>
+              </div>
+            ))}
           </dl>
         )}
       </div>
 
       <div aria-live="polite">{gym && <GymInfo gym={gym} />}</div>
 
-      <section className="band" id="features">
-        <h3>Everything a gym offers, in one place</h3>
-        <div className="tiles">
+      <section id="features">
+        <h2 className={heading}>Everything a gym offers, in one place</h2>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((feature) => (
-            <div className={`tile tint-${feature.tint}`} key={feature.title}>
-              <h4>{feature.title}</h4>
-              <p className="small">{feature.text}</p>
-              {feature.href && <p className="small"><Link href={feature.href}>{feature.link} ›</Link></p>}
-            </div>
+            <Card key={feature.title}>
+              <CardHeader><CardTitle><h3>{feature.title}</h3></CardTitle></CardHeader>
+              <CardContent className="grid gap-2">
+                <p className="text-muted-foreground">{feature.text}</p>
+                {feature.href && <p><Link className="text-primary hover:underline" href={feature.href}>{feature.link}</Link></p>}
+              </CardContent>
+            </Card>
           ))}
         </div>
       </section>
 
-      <section className="band" id="how-it-works">
-        <h3>How booking works</h3>
-        <ol className="steps">
-          <li><b>Pick a gym.</b> Choose from the gyms that partner with ShuttleFlow and read its prices and policy.</li>
-          <li><b>Choose an hour.</b> Open slots are listed earliest first, with the court and price.</li>
-          <li><b>Confirm.</b> You see the details once more, then the court is yours. Two players can never get the same slot.</li>
+      <section id="how-it-works">
+        <h2 className={heading}>How booking works</h2>
+        <ol className="grid gap-4 sm:grid-cols-3">
+          {STEPS.map(([title, text], i) => (
+            <li key={title}>
+              <Card className="h-full">
+                <CardHeader><CardTitle><h3>{i + 1}. {title}</h3></CardTitle></CardHeader>
+                <CardContent><p className="text-muted-foreground">{text}</p></CardContent>
+              </Card>
+            </li>
+          ))}
         </ol>
       </section>
 
       {next.length > 0 && (
-        <section className="band" id="next-slots">
-          <h3>Open right now</h3>
-          <div className="grid">
+        <section id="next-slots">
+          <h2 className={heading}>Open right now</h2>
+          <div className="divide-y border-y">
             {next.map((slot) => (
-              <article key={slot.slotId}>
-                <span className="when">{when(slot.startTime)} – {until(slot.endTime)}</span>
-                <span className="what">
-                  <b>{slot.providerName}, {slot.gymName}</b>
-                  <span className="muted small">{slot.serviceName}</span>
+              <article className="grid gap-1 py-3 sm:grid-cols-[17rem_1fr_auto] sm:items-center sm:gap-6" key={slot.slotId}>
+                <span className="font-medium tabular-nums">{when(slot.startTime)} – {until(slot.endTime)}</span>
+                <span className="grid">
+                  <span className="font-medium">{slot.providerName}, {slot.gymName}</span>
+                  <span className="text-sm text-muted-foreground">{slot.serviceName}</span>
                 </span>
-                <span className="act"><span className="price">{money(slot.price)}</span></span>
+                <span className="font-semibold tabular-nums">{money(slot.price)}</span>
               </article>
             ))}
           </div>
-          <p style={{ marginTop: 20 }}><Link className="button secondary" href="/browse">See all open court slots</Link></p>
+          <Button asChild variant="outline" className="mt-5"><Link href="/browse">See all open court slots</Link></Button>
         </section>
       )}
 
-      <section className="band" id="assistant-demo">
-        <h3>Or just ask</h3>
-        <div className="summary">
+      <section id="assistant-demo">
+        <h2 className={heading}>Or just ask</h2>
+        <div className="grid gap-4 sm:grid-cols-3">
           {PROMPTS.map((prompt) => (
-            <Link className="tile prompt" href="/assistant" key={prompt}>&ldquo;{prompt}&rdquo;</Link>
+            <Link className="rounded-xl hover:bg-muted" href="/assistant" key={prompt}>
+              <Card className="h-full bg-transparent"><CardContent><p className="text-base">&ldquo;{prompt}&rdquo;</p></CardContent></Card>
+            </Link>
           ))}
         </div>
       </section>
 
       {ready && !user && (
-        <section className="band" id="demo-accounts">
-          <h3>Try the demo</h3>
-          <div className="summary">
-            <div className="tile tint-blue">
-              <h4>As a player</h4>
-              <p className="small">Browse gyms, reserve a court, cancel it, chat with the assistant.</p>
-              <p className="small"><b>alex@shuttleflow.com</b><br />Password: alex-test</p>
-            </div>
-            <div className="tile tint-green">
-              <h4>As a gym manager</h4>
-              <p className="small">Publish and remove court slots for every court at one gym. Tick &ldquo;I manage a gym&rdquo; when signing in.</p>
-              <p className="small"><b>manager.milpitas@shuttleflow.com</b><br />Password: court-manager-test</p>
-            </div>
-            <div className="tile">
-              <h4>About this demo</h4>
-              <p className="small">The gyms are real Bay Area gyms shown as example partners. ShuttleFlow is not affiliated with them, and coaches are fictional.</p>
-              <p><Link className="button compact" href="/login">Sign in</Link></p>
-            </div>
+        <section id="demo-accounts">
+          <h2 className={heading}>Try the demo</h2>
+          <div className="grid items-start gap-4 sm:grid-cols-3">
+            <Card>
+              <CardHeader><CardTitle><h3>As a player</h3></CardTitle></CardHeader>
+              <CardContent className="grid gap-2">
+                <p className="text-muted-foreground">Browse gyms, reserve a court, cancel it, chat with the assistant.</p>
+                <p><span className="font-medium">alex@shuttleflow.com</span><br />Password: alex-test</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader><CardTitle><h3>As a gym manager</h3></CardTitle></CardHeader>
+              <CardContent className="grid gap-2">
+                <p className="text-muted-foreground">Publish and remove court slots for every court at one gym. Tick &ldquo;I manage a gym&rdquo; when signing in.</p>
+                <p><span className="font-medium break-all">manager.milpitas@shuttleflow.com</span><br />Password: court-manager-test</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader><CardTitle><h3>About this demo</h3></CardTitle></CardHeader>
+              <CardContent className="grid gap-3">
+                <p className="text-muted-foreground">The gyms are real Bay Area gyms shown as example partners. ShuttleFlow is not affiliated with them, and coaches are fictional.</p>
+                <Button asChild className="justify-self-start"><Link href="/login">Sign in</Link></Button>
+              </CardContent>
+            </Card>
           </div>
         </section>
       )}

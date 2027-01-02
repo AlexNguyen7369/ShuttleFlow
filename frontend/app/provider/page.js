@@ -1,6 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { money, post, request, when } from "../../lib/api";
 import { useAuth } from "../auth";
 
@@ -67,72 +73,93 @@ export default function Provider() {
   }
 
   if (ready && user?.role !== "PROVIDER") {
-    return <section className="view"><p className="muted">Sign in with a provider account to manage availability.</p></section>;
+    return <section className="pt-10"><p className="text-muted-foreground">Sign in with a provider account to manage availability.</p></section>;
   }
 
+  const status = "text-sm text-muted-foreground empty:hidden";
+
   return (
-    <section className="view">
-      <div className="section-head">
-        <h1>Manage court availability</h1>
-      </div>
-      <p className="error" role="alert">{error}</p>
-      <div className="provider-grid">
-        <div className="stack">
-          <form className="card" onSubmit={create}>
-            <h3>Add an open slot</h3>
-            <label htmlFor="availability-service">Court and service
-              <select id="availability-service" required value={form.serviceId}
-                onChange={(e) => setForm({ ...form, serviceId: e.target.value })}>
-                {services.map((s) => (
-                  <option key={s.serviceId} value={s.serviceId}>{s.providerName}: {s.name} ({s.durationMin} min, {money(s.price)})</option>
+    <section className="pt-10">
+      <h1 className="mb-6 text-3xl font-semibold tracking-tight">Manage court availability</h1>
+      {error && <Alert variant="destructive" className="mb-4"><AlertDescription>{error}</AlertDescription></Alert>}
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="grid gap-4">
+          <Card>
+            <CardHeader><CardTitle><h2>Add an open slot</h2></CardTitle></CardHeader>
+            <CardContent>
+              <form className="grid gap-4" onSubmit={create}>
+                <div className="grid gap-2">
+                  <Label htmlFor="availability-service">Court and service</Label>
+                  <NativeSelect id="availability-service" className="w-full" required value={form.serviceId}
+                    onChange={(e) => setForm({ ...form, serviceId: e.target.value })}>
+                    {services.map((s) => (
+                      <NativeSelectOption key={s.serviceId} value={s.serviceId}>{s.providerName}: {s.name} ({s.durationMin} min, {money(s.price)})</NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="availability-start">Start</Label>
+                  <Input id="availability-start" type="datetime-local" required value={form.startTime}
+                    onChange={(e) => setForm({ ...form, startTime: e.target.value })} />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="availability-end">End</Label>
+                  <Input id="availability-end" type="datetime-local" required value={form.endTime}
+                    onChange={(e) => setForm({ ...form, endTime: e.target.value })} />
+                </div>
+                <Button type="submit" className="justify-self-start">Create slot</Button>
+                <p className={status} role="status">{message}</p>
+              </form>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader><CardTitle><h2>My open slots</h2></CardTitle></CardHeader>
+            <CardContent>
+              {slots.length === 0 && <p className="text-muted-foreground">No upcoming open slots.</p>}
+              <ul className="divide-y">
+                {slots.map((slot) => (
+                  <li className="flex items-center justify-between gap-4 py-2.5" key={slot.slotId}>
+                    <span><span className="font-medium">{slot.providerName}</span>, {slot.serviceName}<br />
+                      <span className="text-muted-foreground tabular-nums">{when(slot.startTime)}, slot {slot.slotId}</span></span>
+                    <Button variant="outline" size="sm" onClick={() => remove(slot.slotId)}>Remove</Button>
+                  </li>
                 ))}
-              </select>
-            </label>
-            <label htmlFor="availability-start">Start
-              <input id="availability-start" type="datetime-local" required value={form.startTime}
-                onChange={(e) => setForm({ ...form, startTime: e.target.value })} />
-            </label>
-            <label htmlFor="availability-end">End
-              <input id="availability-end" type="datetime-local" required value={form.endTime}
-                onChange={(e) => setForm({ ...form, endTime: e.target.value })} />
-            </label>
-            <button className="button">Create slot</button>
-            <p className="muted" role="status">{message}</p>
-          </form>
-          <div className="card">
-            <h3>My open slots</h3>
-            {slots.length === 0 && <p className="muted">No upcoming open slots.</p>}
-            {slots.map((slot) => (
-              <div className="row" key={slot.slotId}>
-                <span><b>{slot.providerName}</b>, {slot.serviceName}<br /><small>{when(slot.startTime)}, slot {slot.slotId}</small></span>
-                <button onClick={() => remove(slot.slotId)}>Remove</button>
+              </ul>
+              <div className="mt-4 flex items-center justify-center gap-4">
+                <Button variant="outline" size="sm" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</Button>
+                <span>Page {page}</span>
+                <Button variant="outline" size="sm" disabled={slots.length < PAGE_SIZE} onClick={() => setPage(page + 1)}>Next</Button>
               </div>
-            ))}
-            <div className="pager">
-              <button disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
-              <span>Page {page}</span>
-              <button disabled={slots.length < PAGE_SIZE} onClick={() => setPage(page + 1)}>Next</button>
-            </div>
-            <p className="muted" role="status">{removeMessage}</p>
-          </div>
+              <p className={`${status} mt-3`} role="status">{removeMessage}</p>
+            </CardContent>
+          </Card>
         </div>
-        <div className="stack">
-          <div className="card">
-            <h3>Booked appointments</h3>
-            {bookings.length === 0 && <p className="muted">No booked appointments.</p>}
-            {bookings.map((row) => (
-              <div className="row" key={row.appointmentId}>
-                <span><b>{row.providerName}</b>, {row.serviceName}<br /><small>{when(row.startTime)}, slot {row.slotId}</small></span>
-                <span>{row.customerName}<br /><small>{row.customerEmail}</small></span>
-              </div>
-            ))}
-          </div>
-          <div className="card">
-            <h3>Reminder agent</h3>
-            <p className="muted small">Runs on a schedule; run it now to remind customers whose appointments start within about a day.</p>
-            <button onClick={runReminders}>Run reminders now</button>
-            <p className="muted" role="status">{reminders}</p>
-          </div>
+        <div className="grid gap-4">
+          <Card>
+            <CardHeader><CardTitle><h2>Booked appointments</h2></CardTitle></CardHeader>
+            <CardContent>
+              {bookings.length === 0 && <p className="text-muted-foreground">No booked appointments.</p>}
+              <ul className="divide-y">
+                {bookings.map((row) => (
+                  <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5" key={row.appointmentId}>
+                    <span><span className="font-medium">{row.providerName}</span>, {row.serviceName}<br />
+                      <span className="text-muted-foreground tabular-nums">{when(row.startTime)}, slot {row.slotId}</span></span>
+                    <span>{row.customerName}<br /><span className="text-muted-foreground">{row.customerEmail}</span></span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle><h2>Reminder agent</h2></CardTitle>
+              <CardDescription>Runs on a schedule; run it now to remind customers whose appointments start within about a day.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-3">
+              <Button variant="outline" className="justify-self-start" onClick={runReminders}>Run reminders now</Button>
+              <p className={status} role="status">{reminders}</p>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </section>

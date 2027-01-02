@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { post } from "../../lib/api";
 import { useAuth } from "../auth";
 
@@ -48,36 +51,42 @@ export default function Assistant() {
   }
 
   return (
-    <section className="view">
-      <div className="section-head">
-        <h1>Book by chat or ask a question</h1>
-      </div>
-      <div className="provider-grid">
-        <div className="card">
-          <h3>Booking assistant</h3>
-          <p className="muted small">Customers only. It always asks you to confirm before it books or cancels.</p>
-          <div ref={log} className="chat-log" aria-live="polite">
-            {lines.map((line, i) => (
-              <p key={i} className={`chat-${line.who}`}><b>{line.who === "user" ? "You" : "Assistant"}:</b> {line.text}</p>
-            ))}
-            {sending && <p className="muted">Assistant is typing…</p>}
-          </div>
-          <form className="chat-form" onSubmit={sendChat}>
-            <input id="chat-input" maxLength={1000} required aria-label="Message" value={message}
-              placeholder="e.g. Book the earliest open court this week" onChange={(e) => setMessage(e.target.value)} />
-            <button className="button" disabled={sending}>Send</button>
-          </form>
-        </div>
-        <div className="card">
-          <h3>Ask about our policies</h3>
-          <form onSubmit={ask}>
-            <input id="ask-input" maxLength={500} required aria-label="Question" value={question}
-              placeholder="e.g. Can I cancel a booking?" onChange={(e) => setQuestion(e.target.value)} />
-            <button className="button">Ask</button>
-          </form>
-          {answer && <p className="answer">{answer.text}</p>}
-          {answer?.sources?.length > 0 && <p className="muted small">Sources: {answer.sources.join(", ")}</p>}
-        </div>
+    <section className="pt-10">
+      <h1 className="mb-6 text-3xl font-semibold tracking-tight">Book by chat or ask a question</h1>
+      <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
+        <Card>
+          <CardHeader>
+            <CardTitle><h2>Booking assistant</h2></CardTitle>
+            <CardDescription>Customers only. It always asks you to confirm before it books or cancels.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-3">
+            <div ref={log} className="h-80 overflow-y-auto rounded-lg border p-3" aria-live="polite">
+              {lines.map((line, i) => (
+                <p key={i} className={`my-2 whitespace-pre-wrap ${line.who === "user" ? "text-primary" : ""}`}>
+                  <span className="font-medium">{line.who === "user" ? "You" : "Assistant"}:</span> {line.text}
+                </p>
+              ))}
+              {sending && <p className="text-muted-foreground">Assistant is typing…</p>}
+            </div>
+            <form className="flex gap-2" onSubmit={sendChat}>
+              <Input id="chat-input" maxLength={1000} required aria-label="Message" value={message}
+                placeholder="e.g. Book the earliest open court this week" onChange={(e) => setMessage(e.target.value)} />
+              <Button type="submit" disabled={sending}>Send</Button>
+            </form>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader><CardTitle><h2>Ask about our policies</h2></CardTitle></CardHeader>
+          <CardContent className="grid gap-3">
+            <form className="flex gap-2" onSubmit={ask}>
+              <Input id="ask-input" maxLength={500} required aria-label="Question" value={question}
+                placeholder="e.g. Can I cancel a booking?" onChange={(e) => setQuestion(e.target.value)} />
+              <Button type="submit">Ask</Button>
+            </form>
+            {answer && <p className="whitespace-pre-wrap">{answer.text}</p>}
+            {answer?.sources?.length > 0 && <p className="text-muted-foreground">Sources: {answer.sources.join(", ")}</p>}
+          </CardContent>
+        </Card>
       </div>
     </section>
   );

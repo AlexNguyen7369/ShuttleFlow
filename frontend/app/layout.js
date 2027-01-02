@@ -10,10 +10,10 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body>
+      <body className="min-h-svh antialiased">
         <AuthProvider>
           <Nav />
-          <main>{children}</main>
+          <main className="mx-auto w-full max-w-5xl px-4 pb-24">{children}</main>
         </AuthProvider>
       </body>
     </html>
