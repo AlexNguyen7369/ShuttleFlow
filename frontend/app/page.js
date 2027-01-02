@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useAuth } from "./auth";
 import { GymInfo } from "./gyms/shared";
+import { AssistantLink } from "./help-chat";
 import Reveal from "./reveal";
 
 // What the app does, one card each.
@@ -18,7 +19,7 @@ const FEATURES = [
   { title: "Open play", text: "Check a gym's drop-in price and hours before you go. You pay at the front desk, never online." },
   { title: "Group classes", text: "Beginner to elite, juniors to adults. See each gym's levels, schedule and price, then enroll with the gym." },
   { title: "Private lessons", text: "Browse the coaches at each gym and what they teach, then contact the gym to arrange a lesson." },
-  { title: "Ask the assistant", text: "Book or cancel by chat. It always shows the details and asks you to confirm first.", href: "/assistant", link: "Open the assistant" },
+  { title: "Ask the assistant", text: "Ask anything about ShuttleFlow from the chat in the corner. Signed in, book or cancel by chat: it always shows the details and asks you to confirm first.", assistant: true, link: "Open the assistant" },
   { title: "Reminders", text: "Get a confirmation when you book and a reminder about a day before you play." },
 ];
 
@@ -134,6 +135,7 @@ export default function Home() {
               <CardHeader><CardTitle><h3>{feature.title}</h3></CardTitle></CardHeader>
               <CardContent className="grid gap-2">
                 <p className="text-muted-foreground">{feature.text}</p>
+                {feature.assistant && <p><AssistantLink className="text-primary hover:underline">{feature.link}</AssistantLink></p>}
                 {feature.href && <p><Link className="text-primary hover:underline" href={feature.href}>{feature.link}</Link></p>}
               </CardContent>
             </Card>
@@ -178,9 +180,9 @@ export default function Home() {
         <h2 className={heading}>Or just ask</h2>
         <div className="grid gap-4 sm:grid-cols-3">
           {PROMPTS.map((prompt) => (
-            <Link className="rounded-xl hover:bg-muted" href="/assistant" key={prompt}>
-              <Card className="h-full bg-transparent"><CardContent><p className="text-base">&ldquo;{prompt}&rdquo;</p></CardContent></Card>
-            </Link>
+            <AssistantLink className="rounded-xl hover:bg-muted" key={prompt}>
+              <span className="block h-full rounded-xl border p-6 text-base">&ldquo;{prompt}&rdquo;</span>
+            </AssistantLink>
           ))}
         </div>
       </Reveal>

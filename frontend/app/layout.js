@@ -1,5 +1,6 @@
 import "./globals.css";
 import { AuthProvider } from "./auth";
+import HelpChat from "./help-chat";
 import Nav from "./nav";
 
 export const metadata = {
@@ -14,6 +15,7 @@ export default function RootLayout({ children }) {
         <AuthProvider>
           <Nav />
           <main className="mx-auto w-full max-w-5xl px-4 pb-24">{children}</main>
+          <HelpChat />
         </AuthProvider>
       </body>
     </html>

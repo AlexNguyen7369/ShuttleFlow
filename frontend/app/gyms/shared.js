@@ -8,11 +8,14 @@ import { money } from "../../lib/api";
 export const courtCount = (gym) =>
   gym.totalCourts == null ? "Court count not published" : `${gym.courtsApproximate ? "About " : ""}${gym.totalCourts} courts`;
 
-export function SignInPrompt() {
+export function SignInPrompt({
+  title = "Sign in to see partner gyms",
+  text = "Gym details, prices and contact information are shown to signed-in players.",
+}) {
   return (
     <section className="mx-auto max-w-xl pt-14 text-center">
-      <h1 className="text-3xl font-semibold tracking-tight">Sign in to see partner gyms</h1>
-      <p className="mt-3 text-muted-foreground">Gym details, prices and contact information are shown to signed-in players.</p>
+      <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+      <p className="mt-3 text-muted-foreground">{text}</p>
       <Button asChild size="lg" className="mt-6"><Link href="/login">Sign in</Link></Button>
     </section>
   );
