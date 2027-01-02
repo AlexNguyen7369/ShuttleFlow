@@ -123,6 +123,7 @@
 120. 2027-01-01 — Alex Nguyen — Opened the policy assistant to visitors (POST /api/ai/ask needs no sign-in and takes the last six turns from the browser) and added a daily demo limit counted in PostgreSQL per network address and in total for both assistants and manual reminder runs, answered past the cap with a fixed notice and no model call; 126 tests.
 121. 2027-01-01 — Alex Nguyen — Added the Ask ShuttleFlow help chat to the bottom right corner of every page (opens, minimizes, keeps the conversation until reload); signed out, Assistant links open it, and the Assistant page is now the booking chat for signed-in users only.
 122. 2027-01-01 — Alex Nguyen — Documented the two assistants and the daily demo limit: README, feature specs 11, 12, 13 and 15, decisions 26-28 and the project rules.
+123. 2027-01-01 — Alex Nguyen — Changed the help chat launcher to a round button with a white sparkle icon and the minimize control to a minus icon, both with screen-reader labels.
 
 ## What's next
 **Get the owner's decision on the shadcn-ui branch (shadcn/ui interface, help chat and daily demo limit), then merge it to main and push so the live site shows it.**
