@@ -329,3 +329,22 @@ and "no ORM" decisions above.
     repo and drives every colour from one set of theme variables, so pages cannot diverge by
     accident. Cost: Tailwind CSS, Radix UI and a few helpers as dependencies. Pages stay plain
     JavaScript (`"tsx": false`).
+
+## Two assistants — 2027-01-01
+
+26. **A public help assistant and a signed-in booking assistant.** The help chat on every page
+    answers general questions from the policy file (RAG) for anyone. The booking assistant stays on
+    `/assistant` behind sign-in because it acts on one user's bookings. They share the Gemini model
+    but nothing else: the help agent has no tools and is given no identity, so a prompt injection
+    there can reach only public text.
+27. **The help chat's memory lives in the browser.** A signed-out visitor has no user row to hang a
+    conversation on. The browser sends back the last six lines; the server treats them as untrusted
+    text (role filter, length caps). Cost: the conversation is gone after a reload.
+28. **A daily demo limit counted in PostgreSQL, keyed by network address.** The public endpoint
+    spends a free model quota that the booking assistant also needs. A cookie counter was rejected:
+    clearing cookies resets it. A per-account counter was rejected: the demo accounts are shared and
+    published on the landing page, and signing in as another one would reset it. The count is per
+    address (a keyed hash, never the raw address) for signed-in and signed-out callers alike, plus
+    one total for all visitors, which bounds someone who changes address. Past the cap the reply is
+    a fixed notice, not an error. Known limits: visitors behind one shared address share a cap, and
+    the address comes from `X-Forwarded-For`, which is trustworthy on Vercel but not on every host.

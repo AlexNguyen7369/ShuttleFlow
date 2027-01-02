@@ -13,7 +13,8 @@ the Vercel AI SDK) calls tools that wrap the existing services.
 - `lookupPolicy(question)`: RAG search over the policy file (feature 13)
 
 ## Acceptance criteria
-- Customers only: logged out → `401`, provider → `403`
+- Customers only: logged out → `401`, provider → `403`. The `/assistant` page shows a sign-in prompt to signed-out visitors
+- Daily demo limit (see feature 13): past the cap the reply is the fixed notice and no model call or tool runs
 - Blank message or more than 1000 characters → `400`
 - Model unavailable (no or bad key, rate limit, timeout) → `503 {"error": "The AI assistant is unavailable right now. Please try again later."}`
 - Tools call the slot and appointment services only, never repositories, so RBAC, the `FOR UPDATE` lock and `UNIQUE (active_slot_id)` still apply

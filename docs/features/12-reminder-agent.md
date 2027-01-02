@@ -11,3 +11,4 @@ Status: implemented (2026-11-16)
 - One reminder per appointment: a re-run queues none, and the `UNIQUE (idempotency_key)` blocks a duplicate from a concurrent run
 - `GET /api/metrics` reports `remindersQueued` and `reminderFallbacks`
 - Manual trigger: provider → `200`, customer → `403`, logged out → `401`
+- Manual runs (`POST /api/ai/reminders/run`) count each model call against the daily demo limit (feature 13); past the cap the reminder uses the template. The cron run is not capped

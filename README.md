@@ -161,8 +161,8 @@ All API routes are under `/api`.
 | `GET /api/health` | anyone | `200` `{"status":"UP","database":"UP"}` | `503` DOWN when the DB is unreachable |
 | `GET /api/metrics` | anyone | `200` booking/notification counters + pending outbox count | — |
 | `POST /api/mock-notifications` | notification boundary | `202` new key, `200` repeat key | `400` |
-| `POST /api/ai/chat` `{message}` | customer | `200` `{reply}` from the booking agent | `400`, `401`, `403`, `409`, `503` |
-| `POST /api/ai/ask` `{question}` | signed in | `200` `{answer, sources}` grounded in the policy file | `400`, `401`, `503` |
+| `POST /api/ai/chat` `{message}` | customer | `200` `{reply}` from the booking agent, or the demo-limit notice | `400`, `401`, `403`, `409`, `503` |
+| `POST /api/ai/ask` `{question, history?}` | anyone | `200` `{answer, sources}` grounded in the policy file, or the demo-limit notice | `400`, `503` |
 | `POST /api/ai/reminders/run` | provider | `200` `{scanned, queued, fallbacks}` | `401`, `403` |
 | `GET /api/cron/notifications`, `/api/cron/reminders` | Vercel Cron (`CRON_SECRET`) | `200` run summary | `401` |
 
@@ -277,15 +277,24 @@ See `docs/features/09-booking-notifications.md` (with the failure scenario).
   it in the outbox (`REMINDER:<id>`), which sends it to the notification
   service. A self-check rejects text that names the wrong court/coach or
   time and uses a template instead, as does any LLM error or rate limit.
-- **Policy Q&A** (`POST /api/ai/ask`). `frontend/server/knowledge/shuttleflow-policies.md`
+- **Help assistant** (`POST /api/ai/ask`, no sign-in). The **Ask ShuttleFlow** chat in the bottom
+  right corner of every page. `frontend/server/knowledge/shuttleflow-policies.md`
   is split by section and embedded on first use; answers use only the top 3
-  sections, which are returned as `sources`.
+  sections, which are returned as `sources`. It has no tools and sees no user data; for bookings
+  it sends the visitor to sign in. The browser sends back the last six lines so follow-up
+  questions work; nothing about the conversation is stored.
+- **Daily demo limit.** Both assistants, and each reminder a manager writes with **Run reminders
+  now** (past the cap it uses the template; the cron run is not capped), count per day in PostgreSQL
+  (`server/service/ai-usage.ts`): 20 per network address (an IPv6 /64 counts as one) and 300 for all visitors
+  (`AI_DAILY_LIMIT_PER_VISITOR`, `AI_DAILY_LIMIT_TOTAL`). Past the cap the reply is a fixed notice
+  and the model is not called. Signing out, switching accounts or clearing cookies does not reset
+  the count.
 - **No key?** The app still runs; the AI endpoints return `503` and reminders
   use the template.
 
 Demo: sign in as `alex@shuttleflow.com`, open **Assistant**, send "Book the
-earliest open court at Bay Badminton this week", then "yes" to confirm; ask "Can I cancel a
-booking?" in the policy box. Sign in as a gym manager and press **Run
+earliest open court at Bay Badminton this week", then "yes" to confirm. Signed out or in, press **Ask ShuttleFlow** in the corner and ask "Can I
+cancel a booking?". Sign in as a gym manager and press **Run
 reminders now**; `GET /api/metrics` shows `remindersQueued`. Details:
 `docs/features/11-ai-chat-agent.md`, `12-reminder-agent.md`, `13-policy-qa.md`.
 
@@ -297,8 +306,9 @@ sign-in required; below it, for everyone: live totals, what the app does, how bo
 next open slots, example assistant requests and, when signed out, the demo accounts), a page per gym, login, open court slots by gym and date with a booking
 confirmation dialog,
 my bookings (upcoming/history) with cancellation, the gym manager workspace (court and service
-picker, create/remove availability, booked appointments, run reminders), and the AI
-assistant (booking chat and policy questions). The interface is shadcn/ui on Tailwind CSS with one
+picker, create/remove availability, booked appointments, run reminders), and the booking
+assistant (signed-in only). The help chat (`app/help-chat.js`) sits in the bottom right corner of every
+page and can be minimized; signed out, every "Assistant" link opens it instead of the assistant page. The interface is shadcn/ui on Tailwind CSS with one
 neutral-plus-blue theme; see `docs/features/15-interface-design.md`. They call `/api/...` on the same
 origin, so the JWT cookie is first-party and no CORS is needed.
 
@@ -325,7 +335,7 @@ Each test file rebuilds the test database from the migrations and seed, so never
 | `tests/api/provider.test.ts` | Publish/remove slots, ownership, duplicate start time and overlapping slot `409`, history kept, provider lists |
 | `tests/service/notifications.test.ts` | Gateway retry rules, send after commit, nothing sent on rollback, dead-letter, poller, cron secret, mock receiver, metrics |
 | `tests/ai/chat.test.ts` | Agent tools without a model (same-turn confirm refused, stale proposal expires, one confirm per proposal, other user's appointment refused); `/api/ai/chat` with a scripted model: two-message booking, memory, step limit, per-user lock, `503` |
-| `tests/ai/knowledge.test.ts` | Policy sections, retrieval ranking with offline embeddings, grounded `/api/ai/ask`, `503` without leaking details |
+| `tests/ai/knowledge.test.ts` | Policy sections, retrieval ranking with offline embeddings, grounded public `/api/ai/ask` with capped history, `503` without leaking details, the daily demo limit across both assistants |
 | `tests/ai/reminders.test.ts` | Self-check, one reminder per due appointment even with overlapping runs, template fallbacks, provider-only trigger, cron route |
 
 GitHub Actions (`.github/workflows/ci.yml`) runs the type check, the tests (with a `postgres:16`

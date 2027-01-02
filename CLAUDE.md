@@ -27,6 +27,7 @@ Badminton court and coach booking system (started as a CMPE 172 project in Java/
 - Queries go through Drizzle's builder or the `sql` template tag, which parameterize values. Never use `sql.raw` with user input.
 - Never store or log plaintext passwords, tokens, or message bodies. Log ids only.
 - State that must be correct across requests lives in PostgreSQL, not in module variables: serverless instances do not share memory. In-memory shortcuts are marked `shortcut:` in the code.
+- **`POST /api/ai/ask` is public.** Every path that calls the model for a visitor must first pass `withinDemoLimit` (`server/service/ai-usage.ts`). The help agent gets no tools and no user data.
 - Don't commit `data/`, `context.md`, `definitions.md`, `video_script.md`, `.env*` except `.env.example` (already gitignored).
 
 ## Layout
@@ -38,16 +39,16 @@ CLAUDE.md, current_progress.md          project rules and progress log
 .claude/                                agents/ (reviewer, test-writer) and skills/add-endpoint
 docs/                                   decisions.md, schema-notes.md, features/
 frontend/
-├── app/                                pages (home, login, gyms, browse, bookings, provider, assistant)
+├── app/                                pages (home, login, gyms, browse, bookings, provider, assistant) and help-chat.js (public help widget)
 ├── components/ui/                      shadcn/ui components (copied source)
 ├── app/api/                            Route Handlers: auth, gyms, slots, appointments, provider, ai, cron, health, metrics, mock-notifications
 ├── server/
 │   ├── http.ts, errors.ts, time.ts     route() wrapper, ApiError, wall-clock time helpers
 │   ├── auth/                           jwt.ts (token + cookie), session.ts (UserSession, 401/403 guards)
-│   ├── service/                        business rules, RBAC, transactions: auth, gyms, slots, appointments, providers, notifications (+ gateway, mock), conversations, metrics, health
+│   ├── service/                        business rules, RBAC, transactions: auth, gyms, slots, appointments, providers, notifications (+ gateway, mock), conversations, metrics, ai-usage (daily demo cap), health
 │   ├── repository/                     Drizzle queries: users, gyms, slots, appointments, providers, notifications, conversations
 │   ├── db/                             schema.ts, client.ts (pool, Executor type), setup.ts (migrate/seed/reset)
-│   ├── ai/                             booking-tools, chat-agent, reminder-agent, knowledge (RAG), models
+│   ├── ai/                             booking-tools, chat-agent, reminder-agent, knowledge (RAG + public help agent), models
 │   └── knowledge/shuttleflow-policies.md   RAG knowledge source
 ├── drizzle/                            migrations + seed.sql (demo gyms; tests load tests/fixture.sql)
 ├── tests/                              Vitest suites mirroring server/ and app/api/

@@ -16,7 +16,8 @@ no longer matched the other pages.
 - Gym information order: name, address and a button to its open slots; then three cards (court reservations, open play, contact and hours); then group classes and private lessons as cards
 - The landing page's first screen is the headline, the gym picker and the three totals, shown large; each block below is its own scroll section
 - Motion: the first screen's blocks fade and lift in on load, staggered; each lower section does the same the first time it scrolls into view (`app/reveal.js`, an IntersectionObserver). Choosing a gym scrolls its details into view. With "reduce motion" on, nothing animates and everything is visible at once
-- Top bar, signed out: only **Assistant** and **Sign in**. Signed in: Gyms, Court slots, Assistant, plus My bookings (players) or Manage courts (gym managers)
+- Help chat: a fixed **Ask ShuttleFlow** button in the bottom right corner of every page opens a small chat panel; **Minimize** or Escape collapses it and keeps the conversation until the page reloads
+- Top bar, signed out: only **Assistant** (opens the help chat) and **Sign in**. Signed in: Gyms, Court slots, Assistant, plus My bookings (players) or Manage courts (gym managers)
 - One palette on every page: neutral greys and one blue. No tints, gradients or per-section colours
 - Works at 320px wide without sideways scrolling; keyboard focus is always visible; the booking dialog traps focus, closes on Escape and returns focus to the button that opened it
 
