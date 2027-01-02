@@ -118,6 +118,7 @@
 115. 2027-01-01 — Alex Nguyen — Filled the landing page: live totals (gyms, courts, open slots) from GET /api, six tinted feature tiles, the three booking steps, the next four open slots, example assistant requests and the demo accounts for signed-out visitors; GET /api now also returns gymCount and courtCount; 121 tests.
 116. 2027-01-01 — Alex Nguyen — Updated the README for the new interface: landing page contents, the extra GET /api totals, the gyms page in the layout and a pointer to the design notes.
 117. 2027-01-01 — Alex Nguyen — Moved the interface to shadcn/ui on Tailwind CSS: components copied into frontend/components/ui, one Neutral-plus-blue theme in globals.css, all 8 pages converted, landing-page tints and gradient removed, booking dialog on the shadcn Dialog with focus returned to its button; README, CLAUDE.md, decisions and feature 15 updated; 121 tests.
+118. 2027-01-01 — Alex Nguyen — Reworked the landing page: the first screen is the headline, gym picker and three large totals; each block below is its own scroll section; blocks fade and lift in on load and the first time they scroll into view (app/reveal.js), choosing a gym scrolls its details into view, and reduced-motion users see everything at once; 121 tests.
 
 ## What's next
 **Get the owner's decision on the shadcn/ui interface, then merge shadcn-ui to main and push so the live site shows it.**

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { money, request, until, when } from "../lib/api";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useAuth } from "./auth";
 import { GymInfo } from "./gyms/shared";
+import Reveal from "./reveal";
 
 // What the app does, one card each.
 const FEATURES = [
@@ -33,7 +34,8 @@ const STEPS = [
   ["Confirm", "You see the details once more, then the court is yours. Two players can never get the same slot."],
 ];
 
-const heading = "mt-14 mb-4 text-xl font-semibold tracking-tight";
+const heading = "mb-6 text-2xl font-semibold tracking-tight";
+const band = "scroll-mt-4 border-t py-16 sm:py-20"; // one scroll section each
 
 export default function Home() {
   const { user, ready } = useAuth();
@@ -43,6 +45,7 @@ export default function Home() {
   const [error, setError] = useState("");
   const [totals, setTotals] = useState(null);
   const [next, setNext] = useState([]);
+  const info = useRef(null);
 
   // Public numbers and the next open slots: shown to everyone, signed in or not.
   useEffect(() => {
@@ -59,53 +62,71 @@ export default function Home() {
     setGym(null);
     if (!gymId) return;
     let current = true; // ignore a slow answer for a gym the user has since switched away from
-    request(`/gyms/${gymId}`).then((found) => { if (current) { setGym(found); setError(""); } })
+    request(`/gyms/${gymId}`).then((found) => {
+      if (!current) return;
+      setGym(found);
+      setError("");
+      // The gym's details render below the first screen: bring them into view.
+      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      requestAnimationFrame(() => info.current?.scrollIntoView({ behavior: calm ? "auto" : "smooth" }));
+    })
       .catch((err) => { if (current) setError(err.message); });
     return () => { current = false; };
   }, [gymId]);
 
   return (
     <section>
-      <div className="mx-auto max-w-2xl pt-16 pb-4 text-center">
-        <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">Find your gym. Book your court.</h1>
-        <p className="mt-4 text-lg text-muted-foreground text-pretty">
-          Every partner gym runs differently. Pick one to see its court reservations, open play, group
-          classes, private lessons and how to reach it.
-        </p>
+      {/* The first screen: headline, gym picker and the live totals. Everything else is below the fold. */}
+      <div className="flex min-h-[calc(100svh-3.5rem)] flex-col items-center justify-center gap-8 py-10 text-center sm:gap-10">
+        <Reveal className="max-w-2xl">
+          <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-6xl">Find your gym. Book your court.</h1>
+          <p className="mt-5 text-lg text-muted-foreground text-pretty">
+            Every partner gym runs differently. Pick one to see its court reservations, open play, group
+            classes, private lessons and how to reach it.
+          </p>
+        </Reveal>
 
-        {ready && !user && (
-          <Button asChild size="lg" className="mt-8"><Link href="/login">Sign in to look for available gyms</Link></Button>
-        )}
-        {user && (
-          <div className="mx-auto mt-8 grid max-w-sm gap-2 text-left">
-            <Label htmlFor="gym-picker">Look for available gyms</Label>
-            <NativeSelect id="gym-picker" className="w-full" aria-describedby="gym-picker-hint" value={gymId}
-              onChange={(e) => setGymId(e.target.value)}>
-              <NativeSelectOption value="">Choose a gym</NativeSelectOption>
-              {gyms.map((g) => <NativeSelectOption key={g.gymId} value={g.gymId}>{g.name}, {g.city}</NativeSelectOption>)}
-            </NativeSelect>
-          </div>
-        )}
-        <p className="mt-3 text-xs text-muted-foreground" id="gym-picker-hint">
-          Not all gyms in your area may be supported. Only gyms that partner with ShuttleFlow are listed.
-        </p>
-        {error && <Alert variant="destructive" className="mt-4 text-left"><AlertDescription>{error}</AlertDescription></Alert>}
+        <Reveal delay={150} className="w-full max-w-sm">
+          {ready && !user && (
+            <Button asChild size="lg"><Link href="/login">Sign in to look for available gyms</Link></Button>
+          )}
+          {user && (
+            <div className="grid gap-2 text-left">
+              <Label htmlFor="gym-picker">Look for available gyms</Label>
+              <NativeSelect id="gym-picker" className="w-full" aria-describedby="gym-picker-hint" value={gymId}
+                onChange={(e) => setGymId(e.target.value)}>
+                <NativeSelectOption value="">Choose a gym</NativeSelectOption>
+                {gyms.map((g) => <NativeSelectOption key={g.gymId} value={g.gymId}>{g.name}, {g.city}</NativeSelectOption>)}
+              </NativeSelect>
+            </div>
+          )}
+          <p className="mt-3 text-xs text-muted-foreground" id="gym-picker-hint">
+            Not all gyms in your area may be supported. Only gyms that partner with ShuttleFlow are listed.
+          </p>
+          {error && <Alert variant="destructive" className="mt-4 text-left"><AlertDescription>{error}</AlertDescription></Alert>}
+        </Reveal>
 
         {totals && (
-          <dl className="mt-10 flex flex-wrap justify-center gap-x-12 gap-y-4" aria-label="ShuttleFlow right now">
-            {[[totals.gymCount, "partner gyms"], [totals.courtCount, "courts to reserve online"], [totals.openSlotCount, "open court slots"]].map(([count, label]) => (
-              <div key={label}>
-                <dt className="text-3xl font-semibold tabular-nums">{count}</dt>
-                <dd className="text-sm text-muted-foreground">{label}</dd>
-              </div>
+          <dl className="grid w-full max-w-3xl grid-cols-3 gap-2 sm:gap-4" aria-label="ShuttleFlow right now">
+            {[[totals.gymCount, "partner gyms"], [totals.courtCount, "courts to reserve online"], [totals.openSlotCount, "open court slots"]].map(([count, label], i) => (
+              <Reveal delay={300 + i * 120} key={label}>
+                <Card className="h-full py-5 sm:py-8">
+                  <CardContent>
+                    <dt className="text-3xl font-semibold tracking-tight tabular-nums sm:text-6xl">{count}</dt>
+                    <dd className="mt-2 text-xs text-muted-foreground sm:text-base">{label}</dd>
+                  </CardContent>
+                </Card>
+              </Reveal>
             ))}
           </dl>
         )}
+
+        <a className="text-sm text-primary hover:underline" href="#features">See what ShuttleFlow does</a>
       </div>
 
-      <div aria-live="polite">{gym && <GymInfo gym={gym} />}</div>
+      <div aria-live="polite" ref={info} className="scroll-mt-4">{gym && <GymInfo gym={gym} />}</div>
 
-      <section id="features">
+      <Reveal as="section" id="features" className={band}>
         <h2 className={heading}>Everything a gym offers, in one place</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((feature) => (
@@ -118,9 +139,9 @@ export default function Home() {
             </Card>
           ))}
         </div>
-      </section>
+      </Reveal>
 
-      <section id="how-it-works">
+      <Reveal as="section" id="how-it-works" className={band}>
         <h2 className={heading}>How booking works</h2>
         <ol className="grid gap-4 sm:grid-cols-3">
           {STEPS.map(([title, text], i) => (
@@ -132,10 +153,10 @@ export default function Home() {
             </li>
           ))}
         </ol>
-      </section>
+      </Reveal>
 
       {next.length > 0 && (
-        <section id="next-slots">
+        <Reveal as="section" id="next-slots" className={band}>
           <h2 className={heading}>Open right now</h2>
           <div className="divide-y border-y">
             {next.map((slot) => (
@@ -150,10 +171,10 @@ export default function Home() {
             ))}
           </div>
           <Button asChild variant="outline" className="mt-5"><Link href="/browse">See all open court slots</Link></Button>
-        </section>
+        </Reveal>
       )}
 
-      <section id="assistant-demo">
+      <Reveal as="section" id="assistant-demo" className={band}>
         <h2 className={heading}>Or just ask</h2>
         <div className="grid gap-4 sm:grid-cols-3">
           {PROMPTS.map((prompt) => (
@@ -162,10 +183,10 @@ export default function Home() {
             </Link>
           ))}
         </div>
-      </section>
+      </Reveal>
 
       {ready && !user && (
-        <section id="demo-accounts">
+        <Reveal as="section" id="demo-accounts" className={band}>
           <h2 className={heading}>Try the demo</h2>
           <div className="grid items-start gap-4 sm:grid-cols-3">
             <Card>
@@ -190,7 +211,7 @@ export default function Home() {
               </CardContent>
             </Card>
           </div>
-        </section>
+        </Reveal>
       )}
     </section>
   );
